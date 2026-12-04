@@ -30,18 +30,18 @@ TEST_CASE("DateTime constructors set the given fields and zero the rest")
     CHECK(zero.Minute == 0);
     CHECK(zero.Second == 0);
 
-    const DateTime date(2026, 11, 28);
-    CHECK(date.Year == 2026);
-    CHECK(date.Month == 11);
-    CHECK(date.Day == 28);
+    const DateTime date(2027, 3, 21);
+    CHECK(date.Year == 2027);
+    CHECK(date.Month == 3);
+    CHECK(date.Day == 21);
     CHECK(date.Hour == 0);
     CHECK(date.Minute == 0);
     CHECK(date.Second == 0);
 
-    const DateTime full(2026, 11, 28, 13, 45, 59);
-    CHECK(full.Year == 2026);
-    CHECK(full.Month == 11);
-    CHECK(full.Day == 28);
+    const DateTime full(2027, 3, 21, 13, 45, 59);
+    CHECK(full.Year == 2027);
+    CHECK(full.Month == 3);
+    CHECK(full.Day == 21);
     CHECK(full.Hour == 13);
     CHECK(full.Minute == 45);
     CHECK(full.Second == 59);
@@ -49,7 +49,7 @@ TEST_CASE("DateTime constructors set the given fields and zero the rest")
 
 TEST_CASE("DateTime copies and compares every field")
 {
-    const DateTime original(2026, 11, 28, 13, 45, 59);
+    const DateTime original(2027, 3, 21, 13, 45, 59);
 
     const DateTime copy(original);
     CHECK(copy == original);
@@ -61,12 +61,12 @@ TEST_CASE("DateTime copies and compares every field")
 
     const DateTime different[] =
     {
-        DateTime(2025, 11, 28, 13, 45, 59),
-        DateTime(2026, 10, 28, 13, 45, 59),
-        DateTime(2026, 11, 27, 13, 45, 59),
-        DateTime(2026, 11, 28, 12, 45, 59),
-        DateTime(2026, 11, 28, 13, 44, 59),
-        DateTime(2026, 11, 28, 13, 45, 58),
+        DateTime(2026, 3, 21, 13, 45, 59),
+        DateTime(2027, 2, 21, 13, 45, 59),
+        DateTime(2027, 3, 20, 13, 45, 59),
+        DateTime(2027, 3, 21, 12, 45, 59),
+        DateTime(2027, 3, 21, 13, 44, 59),
+        DateTime(2027, 3, 21, 13, 45, 58),
     };
     for (int i = 0; i < 6; i++)
     {
@@ -75,8 +75,8 @@ TEST_CASE("DateTime copies and compares every field")
         CHECK_FALSE(different[i] == original);
     }
 
-    const DateTime date(2026, 11, 28);
-    const DateTime midnight(2026, 11, 28, 0, 0, 0);
+    const DateTime date(2027, 3, 21);
+    const DateTime midnight(2027, 3, 21, 0, 0, 0);
     CHECK(date == midnight);
 }
 
