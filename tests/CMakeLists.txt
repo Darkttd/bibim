@@ -14,12 +14,14 @@ add_executable(BibimTests
     Foundation/AnyTest.cpp
     Foundation/ColorTest.cpp
     Foundation/ConfigTest.cpp
+    Foundation/DateTimeTest.cpp
     Foundation/Geom2DTest.cpp
     Foundation/MathTest.cpp
     Foundation/Matrix4Test.cpp
     Foundation/NumericsTest.cpp
     Foundation/PointTest.cpp
     Foundation/RectTest.cpp
+    Foundation/SequenceDictionaryTest.cpp
     Foundation/StringTest.cpp
     Foundation/Vector2Test.cpp
     Foundation/Vector3Test.cpp
