@@ -162,6 +162,10 @@ FreeImage 라이브러리가 필요합니다(Arch는 AUR의 `freeimage`, Debian/
   들여쓰기(`#    define`)와 줄 중간의 열 맞춤도 공백으로 합니다. CI가 `.github/scripts/check-no-tabs.sh`로
   검사하며, `include/`에 복사해 둔 Lua·LuaTinker 헤더(`lua.h`, `luaconf.h`, `lauxlib.h`, `lualib.h`,
   `lua_tinker.h`)는 제외합니다.
+- **줄 길이**: `src/`, `include/`, `tests/`의 C/C++ 코드는 한 줄에 120자를 넘지 않습니다. 바이트가 아닌
+  문자 수로 세고, 탭은 4칸 간격의 탭 위치까지로 셉니다. CI가 `.github/scripts/check-line-length.py`로 PR에서
+  추가·변경한 줄만 검사하며(Lua·LuaTinker 헤더 제외), 이미 있는 긴 줄은 고칠 때까지 그대로 둡니다. 로컬에서도
+  실행할 수 있으며, 인자가 없으면 `HEAD`와 `origin/master`의 merge base와 비교합니다.
 - **새 코드의 언어**: 새로 추가하는 코드와 주석은 영어(알파벳)로만 씁니다. 이미 있는 한글 주석은
   그대로 둡니다. 예외는 한글·일본어 등 알파벳이 아닌 문자를 처리하는 코드와 그 테스트(예: 폰트나 문자
   입력용 테스트 문자열)뿐입니다.
