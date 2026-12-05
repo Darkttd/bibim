@@ -133,8 +133,10 @@ Mono's `xbuild` warns that its toolset does not support `v4.8`, but it builds ag
 assemblies (`/usr/lib/mono/4.8-api`). Run it from `bin/` so that it loads `bin/Plugin/*.dll`, like the
 Windows tool. Texture cooking needs the native FreeImage library (`freeimage` from the AUR on Arch,
 `libfreeimage3` on Debian/Ubuntu); `tools/References/FreeImageNET.dll.config` maps it to
-`libfreeimage.so.3`. Some recipes do not work on Linux yet (for example Lua/HLSL compilation); see
-[#27](https://github.com/Darkttd/bibim/issues/27).
+`libfreeimage.so.3`. Lua scripts are compiled with `bin/Plugin/luac52`, a 32-bit `luac` that
+`tools/build-luac32.sh` builds from the bundled Lua (it needs `lib32-glibc` on Arch, `gcc-multilib` on
+Debian/Ubuntu); it writes the same bytecode as the Windows `luac52.exe`. Some recipes do not work on Linux
+yet (for example HLSL compilation); see [#27](https://github.com/Darkttd/bibim/issues/27).
 
 ## Projects using Bibim
 

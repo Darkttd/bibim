@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Bibim.Asset.Pipeline.Recipes
 {
@@ -28,12 +29,14 @@ namespace Bibim.Asset.Pipeline.Recipes
                 RedirectStandardError = true,
             };
             Process process = Process.Start(start);
+
+            // Read both streams while the tool runs; a full pipe would block it otherwise.
+            Task<string> errorTask = process.StandardError.ReadToEndAsync();
+            string compileMessage = process.StandardOutput.ReadToEnd();
+            string compileErrorMessage = errorTask.Result;
             process.WaitForExit();
 
-            string compileMessage = process.StandardOutput.ReadToEnd();
-            string compileErrorMessage = process.StandardError.ReadToEnd();
-
-            if (string.IsNullOrEmpty(compileErrorMessage))
+            if (process.ExitCode == 0 && string.IsNullOrEmpty(compileErrorMessage))
             {
                 using (var fs = new FileStream(output, FileMode.Open, FileAccess.Read))
                 {
@@ -43,7 +46,8 @@ namespace Bibim.Asset.Pipeline.Recipes
             }
             else
             {
-                throw new InvalidDataException(string.Format("Converting failure.\n{0}\n{1}\n{2}", compileMessage, compileErrorMessage, args));
+                throw new InvalidDataException(string.Format("Converting failure (exit code {3}).\n{0}\n{1}\n{2}",
+                                                             compileMessage, compileErrorMessage, args, process.ExitCode));
             }
         }
     }
