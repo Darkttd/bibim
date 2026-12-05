@@ -31,6 +31,7 @@ add_executable(BibimTests
     IO/DumpStreamTest.cpp
     IO/ForkStreamTest.cpp
     IO/MemoryStreamTest.cpp
+    Lua/LuaLexerTest.cpp
     Lua/LuaTableTest.cpp
     Module/GameModuleFactoryTest.cpp
     Module/GameModuleTreeTest.cpp
