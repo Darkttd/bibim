@@ -9,6 +9,10 @@ namespace Bibim.Asset.Pipeline.Recipes
 {
     public sealed class CompileLuaScript : CookingNode<StreamingGameAsset>
     {
+        private const string CompilerHint =
+            "luac52 was not found. Run the tool from bin/; on Linux and other non-Windows systems, " +
+            "build bin/Plugin/luac52 with tools/build-luac32.sh.";
+
         #region Properties
         public string Input
         {
@@ -37,11 +41,23 @@ namespace Bibim.Asset.Pipeline.Recipes
 
             context.AddDependency(input);
 
+            string compiler = GetCompilerPath();
+            if (File.Exists(compiler) == false)
+                throw new FileNotFoundException(CompilerHint, Path.GetFullPath(compiler));
+
             string output = Path.GetTempFileName();
-            var byteCode = Utility.ConvertUsingExternalTool(
-                path: @"Plugin\luac52.exe",
-                args: string.Format("-o \"{1}\" \"{0}\"", input, output),
-                output: output);
+            byte[] byteCode;
+            try
+            {
+                byteCode = Utility.ConvertUsingExternalTool(
+                    path: compiler,
+                    args: string.Format("-o \"{1}\" \"{0}\"", input, output),
+                    output: output);
+            }
+            finally
+            {
+                File.Delete(output);
+            }
             var textCode = Encoding.UTF8.GetBytes(File.ReadAllText(input) + "\n");
             for (int i = 0; i < textCode.Length; i++)
                 textCode[i] ^= 0xA8;
@@ -58,6 +74,17 @@ namespace Bibim.Asset.Pipeline.Recipes
                 Buffer.BlockCopy(stream.GetBuffer(), 0, buffer, 0, buffer.Length);
                 return new StreamingGameAsset(buffer);
             }
+        }
+
+        /// <summary>
+        /// The Lua 5.2 compiler, relative to the working directory like the plugins: the prebuilt
+        /// luac52.exe on Windows, and on other systems a 32-bit luac built by tools/build-luac32.sh.
+        /// </summary>
+        public static string GetCompilerPath()
+        {
+            bool windows = Environment.OSVersion.Platform != PlatformID.Unix &&
+                           Environment.OSVersion.Platform != PlatformID.MacOSX;
+            return Path.Combine("Plugin", windows ? "luac52.exe" : "luac52");
         }
     }
 }

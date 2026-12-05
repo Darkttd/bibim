@@ -24,15 +24,17 @@ jobs:
       # warns that its toolset does not support v4.8 but builds against
       # /usr/lib/mono/4.8-api (see README.md).
       # libgdiplus: System.Drawing. libfreeimage3: texture encoding through
-      # FreeImageNET (tools/References/FreeImageNET.dll.config).
+      # FreeImageNET (tools/References/FreeImageNET.dll.config). gcc-multilib:
+      # the 32-bit luac that CompileLuaScript runs (tools/build-luac32.sh).
       - name: Install Mono and native libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mono-devel libgdiplus libfreeimage3
+          sudo apt-get install -y --no-install-recommends mono-devel libgdiplus libfreeimage3 gcc-multilib
           mono --version
 
       - name: Build
         run: |
+          tools/build-luac32.sh
           xbuild /p:Configuration=Release tools/Bibim.Baaaaaab.Cli/Bibim.Baaaaaab.Cli.csproj
           xbuild /p:Configuration=Release tools/Bibim.Toolkit.Tests/Bibim.Toolkit.Tests.csproj
 

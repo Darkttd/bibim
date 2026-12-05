@@ -134,8 +134,10 @@ Mono의 `xbuild`는 toolset이 `v4.8`을 지원하지 않는다고 경고하지�
 `bin/Plugin/*.dll`을 불러오도록 `bin/`에서 실행하세요. 텍스처 쿠킹에는 네이티브
 FreeImage 라이브러리가 필요합니다(Arch는 AUR의 `freeimage`, Debian/Ubuntu는
 `libfreeimage3`). `tools/References/FreeImageNET.dll.config`가
-이를 `libfreeimage.so.3`으로 연결합니다. 일부 레시피(Lua·HLSL 컴파일 등)는 아직
-리눅스에서 동작하지 않습니다.
+이를 `libfreeimage.so.3`으로 연결합니다. Lua 스크립트는 `bin/Plugin/luac52`로
+컴파일합니다. 이 32비트 `luac`는 `tools/build-luac32.sh`가 내장 Lua로 빌드하며(Arch는
+`lib32-glibc`, Debian/Ubuntu는 `gcc-multilib` 필요), Windows의 `luac52.exe`와 같은 바이트코드를
+만듭니다. 일부 레시피(HLSL 컴파일 등)는 아직 리눅스에서 동작하지 않습니다.
 [#27](https://github.com/Darkttd/bibim/issues/27)을 참고하세요.
 
 ## Bibim을 사용하는 프로젝트
