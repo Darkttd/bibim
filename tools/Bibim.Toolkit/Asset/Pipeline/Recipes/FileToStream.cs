@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Bibim.IO;
 
 namespace Bibim.Asset.Pipeline.Recipes
 {
@@ -53,9 +54,12 @@ namespace Bibim.Asset.Pipeline.Recipes
             string[] paths = { Input1, Input2, Input3, Input4 };
             foreach (string item in paths)
             {
-                string actualPath = Path.Combine(context.BaseDirectory, context.Directory, context.ExpandVariables(item));
+                string path = PathUtility.Normalize(
+                    Path.Combine(context.BaseDirectory, context.Directory, context.ExpandVariables(item)));
 
-                if (File.Exists(actualPath))
+                // Inputs are tried in order as on Windows, where file names are not case-sensitive.
+                string actualPath = PathUtility.FindFileIgnoreCase(path);
+                if (actualPath != null)
                 {
                     context.AddDependency(actualPath);
                     return new FileStream(actualPath, FileMode.Open, FileAccess.Read);
