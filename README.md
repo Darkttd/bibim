@@ -160,6 +160,11 @@ Windows tool. Texture cooking needs the native FreeImage library (`freeimage` fr
   preprocessor indentation after `#` (`#    define`) and alignment in the middle of a line. CI checks this
   with `.github/scripts/check-no-tabs.sh`, skipping the Lua and LuaTinker headers copied into `include/`
   (`lua.h`, `luaconf.h`, `lauxlib.h`, `lualib.h`, `lua_tinker.h`).
+- **Line length**: C/C++ lines in `src/`, `include/` and `tests/` are at most 120 characters, counted in
+  characters, not bytes, with tab stops every 4 columns. CI checks only the lines a pull request adds or
+  changes, with `.github/scripts/check-line-length.py`, skipping the Lua and LuaTinker headers; existing longer
+  lines stay until they are changed. You can also run it locally; without an argument it compares with the
+  merge base of `HEAD` and `origin/master`.
 - **Language of new code**: new code and comments are written in English (the Latin alphabet) only.
   Existing Korean comments are kept as they are. The only exception is code that handles non-alphabet
   text (Korean, Japanese and so on) and its tests, for example test strings for fonts or text input.

@@ -36,3 +36,17 @@ jobs:
 
       - name: Check that text files are UTF-8 without a byte order mark
         run: .github/scripts/check-encoding.sh
+
+  line-length:
+    name: Line length
+    # Only lines that a pull request adds or changes are checked, so there is nothing to compare on push.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    steps:
+      # The pull request's merge commit and its first parent, the base branch.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check that added or changed C/C++ lines are at most 120 characters
+        run: .github/scripts/check-line-length.py HEAD^1
