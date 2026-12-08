@@ -34,6 +34,8 @@ add_executable(BibimTests
     Lua/LuaTableTest.cpp
     Module/GameModuleFactoryTest.cpp
     Module/GameModuleTreeTest.cpp
+    Time/AlarmClockTest.cpp
+    Time/TimelineTest.cpp
     Typography/FreeTypeTest.cpp
     UI/UITransform3DTest.cpp
 )
