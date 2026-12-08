@@ -48,6 +48,7 @@
     <Compile Include="Asset\Pipeline\BitmapToTexture2DTests.cs" />
     <Compile Include="Asset\Pipeline\TextureOutputPathTests.cs" />
     <Compile Include="Asset\Pipeline\GameAssetServerTests.cs" />
+    <Compile Include="Asset\Pipeline\CompileLuaScriptTests.cs" />
     <Compile Include="Asset\Pipeline\FileToStreamTests.cs" />
   </ItemGroup>
   <ItemGroup>

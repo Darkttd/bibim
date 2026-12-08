@@ -6,3 +6,6 @@ lib/**/*.pdb
 lib/**/*.lib
 tools/**/obj
 tools/**/bin
+
+# Built by tools/build-luac32.sh
+bin/Plugin/luac52
