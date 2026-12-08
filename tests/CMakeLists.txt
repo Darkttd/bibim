@@ -2,6 +2,9 @@
 add_executable(BibimTests
     main.cpp
     Animation/EaseTest.cpp
+    Animation/EasingCurveTest.cpp
+    Animation/EvalTest.cpp
+    Animation/SequenceTest.cpp
     Asset/FileAssetProviderTest.cpp
     Audio/AudioSamples.cpp
     Audio/MiniaudioAudioTest.cpp
