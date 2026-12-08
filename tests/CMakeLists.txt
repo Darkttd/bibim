@@ -2,6 +2,9 @@
 add_executable(BibimTests
     main.cpp
     Animation/EaseTest.cpp
+    Animation/EasingCurveTest.cpp
+    Animation/EvalTest.cpp
+    Animation/SequenceTest.cpp
     Asset/FileAssetProviderTest.cpp
     Audio/AudioSamples.cpp
     Audio/MiniaudioAudioTest.cpp
@@ -35,6 +38,8 @@ add_executable(BibimTests
     Lua/LuaTableTest.cpp
     Module/GameModuleFactoryTest.cpp
     Module/GameModuleTreeTest.cpp
+    Time/AlarmClockTest.cpp
+    Time/TimelineTest.cpp
     Typography/FreeTypeTest.cpp
     UI/UITransform3DTest.cpp
 )
