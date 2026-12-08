@@ -48,6 +48,7 @@
     <Compile Include="Asset\Pipeline\BitmapToTexture2DTests.cs" />
     <Compile Include="Asset\Pipeline\TextureOutputPathTests.cs" />
     <Compile Include="Asset\Pipeline\GameAssetServerTests.cs" />
+    <Compile Include="Asset\Pipeline\FileToStreamTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- FreeImageNET loads the native FreeImage library. On Windows it is the 32-bit FreeImage.dll next to
