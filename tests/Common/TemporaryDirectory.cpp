@@ -8,6 +8,7 @@
 #   include <cstdio>
 #   include <ftw.h>
 #   include <stdlib.h>
+#   include <unistd.h>
 #endif
 
 using namespace Bibim;
