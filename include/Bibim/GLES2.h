@@ -5,7 +5,7 @@
 #include <Bibim/Foundation.h>
 
 #if (defined(BIBIM_USE_OPENGLES2))
-#if (defined(BIBIM_PLATFORM_APPLE))
+#if (defined(BIBIM_PLATFORM_IOS))
 #    import <OpenGLES/ES2/gl.h>
 #    import <OpenGLES/ES2/glext.h>
 #else
