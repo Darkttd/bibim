@@ -112,11 +112,15 @@ TEST_CASE("StandardGame Lua runs the text source of a script asset on 64-bit bui
     CHECK(GetGlobalInteger(game.GetLua()->GetState(), "LoadTestValue") == 42);
 }
 
-TEST_CASE("StandardGame Lua sees Linux as PLATFORM")
+TEST_CASE("StandardGame Lua sees the platform name as PLATFORM")
 {
     OffscreenVideo video;
     TemporaryWorkingDirectory directory;
 
     TestGame game;
+#if defined(BIBIM_PLATFORM_MACOS)
+    CHECK(GetGlobalString(game.GetLua()->GetState(), "PLATFORM") == "macOS");
+#else
     CHECK(GetGlobalString(game.GetLua()->GetState(), "PLATFORM") == "Linux");
+#endif
 }
