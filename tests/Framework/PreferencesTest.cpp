@@ -1,7 +1,7 @@
 // Tests for Preferences, which stores values as JSON in
 // Environment::GetAppDataPath(name, "preferences"). The PreferencesTests CTest
-// entry in tests/CMakeLists.txt points XDG_DATA_HOME at the build directory, so
-// these cases run only from there.
+// entry in tests/CMakeLists.txt points XDG_DATA_HOME (Linux) and HOME (macOS) at
+// the build directory, so these cases run only from there.
 #include <Bibim/Config.h>
 #include <Bibim/Any.h>
 #include <Bibim/Environment.h>

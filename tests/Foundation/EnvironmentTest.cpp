@@ -1,4 +1,4 @@
-// Tests for Environment on Linux. Environment reads the process environment
+// Tests for Environment on Linux and macOS. Environment reads the process environment
 // once, at static initialization, so these cases run only from the
 // Environment* CTest entries in tests/CMakeLists.txt, which set the variables
 // and pass the expected results in BIBIM_EXPECTED_LOCALE and
@@ -36,7 +36,7 @@ TEST_CASE("Environment uses the current directory as the working directory")
     std::free(current);
 }
 
-TEST_CASE("Environment::GetAppDataPath creates the app directory under the XDG data directory")
+TEST_CASE("Environment::GetAppDataPath creates the app directory under the data directory")
 {
     const std::string expected = GetExpected("BIBIM_EXPECTED_APPDATA") + "/BibimTests";
     CHECK(std::string(Environment::GetAppDataPath("BibimTests", "save").CStr()) == expected + "/save");

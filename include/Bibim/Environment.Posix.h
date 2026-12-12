@@ -3,7 +3,7 @@
 #define __BIBIM_ENVIRONMENT_POSIX_H__
 
 #include <Bibim/FWD.h>
-#if (defined(BIBIM_PLATFORM_LINUX))
+#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
 
 #include <Bibim/String.h>
 

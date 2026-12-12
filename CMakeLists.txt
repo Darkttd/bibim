@@ -478,6 +478,10 @@ target_link_libraries(Bibim
 )
 if(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
+    if(BIBIM_MACOS)
+        # Environment reads the system's preferred languages.
+        target_link_libraries(Bibim PRIVATE "-framework CoreFoundation")
+    endif()
 else()
     target_link_libraries(Bibim PUBLIC d3d9 d3dx9 winmm ws2_32 imm32)
     # windows.h would otherwise define min and max macros (Config.h defines

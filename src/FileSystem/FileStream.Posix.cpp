@@ -1,5 +1,5 @@
 #include <Bibim/Config.h>
-#if (defined(BIBIM_PLATFORM_LINUX))
+#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
 
 #include <Bibim/FileStream.Posix.h>
 #include <Bibim/Path.h>
