@@ -66,7 +66,7 @@ file(GLOB BIBIM_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cp
 if(BIBIM_UNIX)
     list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Windows|DX9|Android|iOS|Mobile)\\.cpp$")
 else()
-    list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Linux|Unix|SDL3|GLES2|Android|iOS|Mobile)\\.cpp$")
+    list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Linux|Posix|Unix|SDL3|GLES2|Android|iOS|Mobile)\\.cpp$")
 endif()
 
 # Test bed references headers that no longer exist in the repository.

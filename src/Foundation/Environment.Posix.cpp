@@ -1,7 +1,7 @@
 #include <Bibim/Config.h>
 #if (defined(BIBIM_PLATFORM_LINUX))
 
-#include <Bibim/Environment.Linux.h>
+#include <Bibim/Environment.Posix.h>
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>

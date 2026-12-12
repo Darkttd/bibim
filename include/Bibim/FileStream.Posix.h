@@ -1,6 +1,6 @@
 #pragma once
-#ifndef __BIBIM_FILESTREAM_LINUX_H__
-#define __BIBIM_FILESTREAM_LINUX_H__
+#ifndef __BIBIM_FILESTREAM_POSIX_H__
+#define __BIBIM_FILESTREAM_POSIX_H__
 
 #include <Bibim/FWD.h>
 #if (defined(BIBIM_PLATFORM_LINUX))

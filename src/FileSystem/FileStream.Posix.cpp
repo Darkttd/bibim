@@ -1,7 +1,7 @@
 #include <Bibim/Config.h>
 #if (defined(BIBIM_PLATFORM_LINUX))
 
-#include <Bibim/FileStream.Linux.h>
+#include <Bibim/FileStream.Posix.h>
 #include <Bibim/Path.h>
 #include <sys/stat.h>
 
