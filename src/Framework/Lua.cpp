@@ -363,6 +363,8 @@ namespace Bibim
         lua_tinker::set(state, "PLATFORM", "iOS");
 #       elif (defined(BIBIM_PLATFORM_LINUX))
         lua_tinker::set(state, "PLATFORM", "Linux");
+#       elif (defined(BIBIM_PLATFORM_MACOS))
+        lua_tinker::set(state, "PLATFORM", "macOS");
 #       endif
     }
 
