@@ -222,8 +222,11 @@ TEST_CASE("GameFramework::Run ignores the side buttons")
         [](TestGame& g) { PushMouseButton(g, SDL_BUTTON_X1, true, 1.0f, 2.0f); },
     }, states);
 
+    // The position is left out: on a desktop the real cursor can move over the window.
     REQUIRE(states.size() == 1);
-    CHECK(states[0] == MouseState());
+    CHECK_FALSE(states[0].IsLeftButtonPressed);
+    CHECK_FALSE(states[0].IsRightButtonPressed);
+    CHECK_FALSE(states[0].IsMiddleButtonPressed);
 }
 
 TEST_CASE("GameFramework::Run adds whole wheel notches to the mouse")
