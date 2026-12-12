@@ -60,7 +60,7 @@ namespace Bibim
                                                     classname& operator = (const classname&);
 }
 
-#if (defined(__APPLE__))
+#if (defined(BIBIM_PLATFORM_IOS))
 #    include <cstddef>
 #    include <cstdlib>
 #    include <cstdio>
@@ -69,7 +69,7 @@ namespace Bibim
 #    include <iostream>
 #endif
 
-#if (defined(BIBIM_PLATFORM_LINUX))
+#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
 #    include <cstddef>
 #endif
 

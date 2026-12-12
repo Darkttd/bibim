@@ -8,7 +8,7 @@
 #   include <windows.h>
 #elif (defined(BIBIM_PLATFORM_ANDROID))
 #   include <android/log.h>
-#elif (defined(BIBIM_PLATFORM_LINUX))
+#elif (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
 #   include <cstdio>
 #endif
 
@@ -69,7 +69,7 @@ namespace Bibim
                 BBStackFree(full);
 #           elif (defined(BIBIM_PLATFORM_ANDROID))
                 __android_log_print(HeadToLogPriority::Do(head), category, message);
-#           elif (defined(BIBIM_PLATFORM_LINUX))
+#           elif (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
                 std::fprintf(stderr, "(%s) %s[%s] %s\n", name.CStr(), head, category, message);
 #           endif
         }
@@ -92,7 +92,7 @@ namespace Bibim
                 BBStackFree(full);
 #           elif (defined(BIBIM_PLATFORM_ANDROID))
                 __android_log_print(HeadToLogPriority::Do(head), GetName().CStr(), message);
-#           elif (defined(BIBIM_PLATFORM_LINUX))
+#           elif (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
                 std::fprintf(stderr, "(%s) %s%s\n", name.CStr(), head, message);
 #           endif
         }
