@@ -1,0 +1,56 @@
+# Build the engine core on macOS (arm64) and run the unit tests (see CMakeLists.txt, tests/).
+name: macOS
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # macOS has no OpenGL ES, so the GLES2 renderer runs on ANGLE (Metal), built
+  # by vcpkg at this commit. Its binary cache is kept between runs.
+  VCPKG_COMMIT: db20020a4860fff83f4345c0f67f24eba553b7d7
+  VCPKG_TRIPLET: arm64-osx-dynamic
+
+jobs:
+  build-and-test:
+    name: macOS ${{ matrix.build_type }}
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install build tools and libraries
+        run: brew install ninja sdl3
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/vcpkg/archives
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ env.VCPKG_COMMIT }}-angle
+
+      - name: Build ANGLE
+        run: |
+          git clone --quiet https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout --quiet "$VCPKG_COMMIT"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          "$RUNNER_TEMP/vcpkg/vcpkg" install "angle[metal]:$VCPKG_TRIPLET"
+
+      - name: Configure
+        run: >
+          cmake -S . -B build-macos -G Ninja
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          "-DCMAKE_PREFIX_PATH=$RUNNER_TEMP/vcpkg/installed/$VCPKG_TRIPLET"
+
+      - name: Build
+        run: cmake --build build-macos
+
+      - name: Test
+        run: ctest --test-dir build-macos --output-on-failure
