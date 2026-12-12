@@ -11,11 +11,17 @@
 #    define BIBIM_PLATFORM_MOBILE
 #    define BIBIM_USE_OPENGLES2
 #elif (defined(__APPLE__))
+#    include <TargetConditionals.h>
 #    define BIBIM_PLATFORM_UNIX
 #    define BIBIM_PLATFORM_APPLE
-#    define BIBIM_PLATFORM_IOS
-#    define BIBIM_PLATFORM_MOBILE
 #    define BIBIM_USE_OPENGLES2
+#    if (defined(TARGET_OS_OSX) && TARGET_OS_OSX)
+#        define BIBIM_PLATFORM_MACOS
+#        define BIBIM_USE_SDL3
+#    else
+#        define BIBIM_PLATFORM_IOS
+#        define BIBIM_PLATFORM_MOBILE
+#    endif
 #elif (defined(__linux__))
 #    define BIBIM_PLATFORM_UNIX
 #    define BIBIM_PLATFORM_LINUX
@@ -26,7 +32,7 @@
 #    define BIBIM_PLATFORM_UNKNOWN
 #endif
 
-#if (defined(BIBIM_PLATFORM_WINDOWS) || defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_OSX))
+#if (defined(BIBIM_PLATFORM_WINDOWS) || defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
 #    define BIBIM_PLATFORM_PC
 #    define BIBIM_USE_MINIAUDIO
 #endif
