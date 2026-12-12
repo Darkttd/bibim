@@ -1,4 +1,4 @@
-# CMake build of the Bibim engine for Linux and for 64-bit Windows with
+# CMake build of the Bibim engine for Linux, macOS and for 64-bit Windows with
 # MinGW-w64 (natively or cross-compiled with cmake/mingw-w64-x86_64.cmake).
 # The Visual Studio build stays in build/vs20xx, Android in build/eclipse and
 # iOS in build/xcode6.
@@ -7,6 +7,10 @@ project(Bibim LANGUAGES C CXX)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(BIBIM_LINUX ON)
+    set(BIBIM_UNIX ON)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    set(BIBIM_MACOS ON)
+    set(BIBIM_UNIX ON)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND MINGW)
     if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
         message(FATAL_ERROR "The MinGW-w64 build targets 64-bit Windows (x86_64) only.")
@@ -14,11 +18,11 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND MINGW)
     set(BIBIM_WINDOWS ON)
 else()
     message(FATAL_ERROR
-        "This CMake build targets Linux and MinGW-w64 on Windows. "
+        "This CMake build targets Linux, macOS and MinGW-w64 on Windows. "
         "Use build/vs20xx for Visual Studio.")
 endif()
 
-if(BIBIM_LINUX)
+if(BIBIM_UNIX)
 # The GLES2 renderer includes the OpenGL ES 2.0 and EGL headers. Fail at
 # configure time with a clear message instead of midway through the build.
 find_path(BIBIM_GLES2_INCLUDE_DIR GLES2/gl2.h)
@@ -26,16 +30,18 @@ find_path(BIBIM_EGL_INCLUDE_DIR EGL/egl.h)
 if(NOT BIBIM_GLES2_INCLUDE_DIR OR NOT BIBIM_EGL_INCLUDE_DIR)
     message(FATAL_ERROR
         "OpenGL ES 2.0 / EGL headers not found (GLES2/gl2.h, EGL/egl.h). "
-        "Install them, e.g. 'libgles-dev libegl-dev' on Debian/Ubuntu or 'libglvnd' on Arch.")
+        "Install them, e.g. 'libgles-dev libegl-dev' on Debian/Ubuntu or 'libglvnd' on Arch. "
+        "macOS has no OpenGL ES: point CMAKE_PREFIX_PATH at an ANGLE build.")
 endif()
 include_directories(${BIBIM_GLES2_INCLUDE_DIR} ${BIBIM_EGL_INCLUDE_DIR})
 # The GLES2 renderer calls gl* functions. No EGL function is called on Linux
-# (only the Android code path does), so libEGL is not linked.
+# or macOS (only the Android code path does), so libEGL is not linked.
 find_library(BIBIM_GLES2_LIBRARY GLESv2)
 if(NOT BIBIM_GLES2_LIBRARY)
     message(FATAL_ERROR
         "OpenGL ES 2.0 library not found (libGLESv2). "
-        "Install it, e.g. 'libgles-dev' on Debian/Ubuntu or 'libglvnd' on Arch.")
+        "Install it, e.g. 'libgles-dev' on Debian/Ubuntu or 'libglvnd' on Arch. "
+        "macOS has no OpenGL ES: point CMAKE_PREFIX_PATH at an ANGLE build.")
 endif()
 
 # SDL3 is the window, GLES2 context and input layer (*.SDL3.cpp, enabled by
@@ -44,7 +50,7 @@ find_package(SDL3 3.4 CONFIG)
 if(NOT SDL3_FOUND)
     message(FATAL_ERROR
         "SDL3 3.4 or later not found. "
-        "Install it, e.g. 'libsdl3-dev' on Debian/Ubuntu or 'sdl3' on Arch.")
+        "Install it, e.g. 'libsdl3-dev' on Debian/Ubuntu, 'sdl3' on Arch or Homebrew.")
 endif()
 endif()
 
@@ -57,7 +63,7 @@ set(BIBIM_EXTLIBS ${CMAKE_CURRENT_SOURCE_DIR}/extlibs)
 file(GLOB BIBIM_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp)
 
 # Other platforms' implementations.
-if(BIBIM_LINUX)
+if(BIBIM_UNIX)
     list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Windows|DX9|Android|iOS|Mobile)\\.cpp$")
 else()
     list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Linux|Unix|SDL3|GLES2|Android|iOS|Mobile)\\.cpp$")
@@ -69,7 +75,7 @@ list(FILTER BIBIM_SOURCES EXCLUDE REGEX "/src/TestBed/")
 # Bundled Lua 5.2.4, built like build/vs20xx/lua.vcxproj: every source except the
 # standalone interpreter and compiler. lua_tinker needs the 5.2 API, so the
 # system Lua cannot be used. LUA_USE_POSIX picks the POSIX implementations
-# (e.g. mkstemp instead of tmpnam), the Linux counterpart of Lua's defaults.
+# (e.g. mkstemp instead of tmpnam) on Linux and macOS.
 file(GLOB BIBIM_LUA_SOURCES ${BIBIM_EXTLIBS}/lua-5.2.4/src/*.c)
 list(REMOVE_ITEM BIBIM_LUA_SOURCES
     ${BIBIM_EXTLIBS}/lua-5.2.4/src/lua.c
@@ -77,7 +83,7 @@ list(REMOVE_ITEM BIBIM_LUA_SOURCES
 )
 add_library(lua STATIC ${BIBIM_LUA_SOURCES})
 target_include_directories(lua PUBLIC ${BIBIM_EXTLIBS}/lua-5.2.4/src)
-if(BIBIM_LINUX)
+if(BIBIM_UNIX)
     target_compile_definitions(lua PRIVATE LUA_USE_POSIX)
     target_link_libraries(lua PUBLIC m)
 endif()
@@ -104,7 +110,7 @@ add_library(zlib STATIC
 )
 target_include_directories(zlib PUBLIC ${BIBIM_ZLIB_DIR})
 # zconf.h only includes <unistd.h> (lseek, read, write in gz*.c) when told to.
-if(BIBIM_LINUX)
+if(BIBIM_UNIX)
     target_compile_definitions(zlib PRIVATE Z_HAVE_UNISTD_H)
 endif()
 
@@ -452,8 +458,9 @@ endif()
 
 add_library(miniaudio STATIC ${BIBIM_EXTLIBS}/miniaudio-custom/miniaudio-all.c)
 target_include_directories(miniaudio PUBLIC ${BIBIM_EXTLIBS}/miniaudio)
-if(BIBIM_LINUX)
-    # The audio backends (PulseAudio, ALSA, JACK) are loaded with dlopen.
+if(BIBIM_UNIX)
+    # The audio backends (PulseAudio, ALSA, JACK; Core Audio on macOS) are
+    # loaded with dlopen.
     find_package(Threads REQUIRED)
     target_link_libraries(miniaudio PUBLIC Threads::Threads m ${CMAKE_DL_LIBS})
 endif()
@@ -469,7 +476,7 @@ target_link_libraries(Bibim
     PUBLIC lua
     PRIVATE png jpeg freetype stormlib miniaudio yyjson
 )
-if(BIBIM_LINUX)
+if(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
 else()
     target_link_libraries(Bibim PUBLIC d3d9 d3dx9 winmm ws2_32 imm32)
