@@ -73,9 +73,23 @@ target_sources(BibimTests PRIVATE
 )
 target_link_libraries(BibimTests PRIVATE SDL3::SDL3)
 
+set(BIBIM_GL_TEST_ENVIRONMENT "")
+if(BIBIM_MACOS)
+    find_library(BIBIM_EGL_LIBRARY NAMES EGL libEGL_angle)
+    if(NOT BIBIM_EGL_LIBRARY)
+        message(FATAL_ERROR "ANGLE's libEGL not found next to its libGLESv2.")
+    endif()
+    # SDL dlopens only libEGL.dylib and libGLESv2.dylib; point it at ANGLE's.
+    string(APPEND BIBIM_GL_TEST_ENVIRONMENT
+        "SDL_EGL_LIBRARY=${BIBIM_EGL_LIBRARY};SDL_OPENGL_LIBRARY=${BIBIM_GLES2_LIBRARY};")
+    # Fullscreen in its own Space switches asynchronously; the tests use the
+    # synchronous kind until the engine picks one for macOS (#195).
+    string(APPEND BIBIM_GL_TEST_ENVIRONMENT "SDL_VIDEO_MAC_FULLSCREEN_SPACES=0;")
+endif()
+
 add_test(NAME BibimTests COMMAND BibimTests --test-case-exclude=Environment*,GameFramework*,Preferences*,StandardGame*)
 # Audio plays on miniaudio's null backend instead of a real device.
-set_tests_properties(BibimTests PROPERTIES ENVIRONMENT "BIBIM_AUDIO_DRIVER=null")
+set_tests_properties(BibimTests PROPERTIES ENVIRONMENT "${BIBIM_GL_TEST_ENVIRONMENT}BIBIM_AUDIO_DRIVER=null")
 
 # Environment reads the process environment once, so each setting runs in its
 # own process. The data directories are created under the build directory.
@@ -102,9 +116,10 @@ add_test(NAME PreferencesTests COMMAND BibimTests --test-case=Preferences*)
 set_tests_properties(PreferencesTests PROPERTIES ENVIRONMENT
     "XDG_DATA_HOME=${BIBIM_TEST_DATA}/preferences;HOME=${BIBIM_TEST_DATA}/preferences")
 add_test(NAME GameFrameworkTests COMMAND BibimTests --test-case=GameFramework*)
+set_tests_properties(GameFrameworkTests PROPERTIES ENVIRONMENT "${BIBIM_GL_TEST_ENVIRONMENT}")
 add_test(NAME StandardGameTests COMMAND BibimTests --test-case=StandardGame*)
 set_tests_properties(StandardGameTests PROPERTIES ENVIRONMENT
-    "XDG_DATA_HOME=${BIBIM_TEST_DATA}/standardgame;HOME=${BIBIM_TEST_DATA}/standardgame;BIBIM_AUDIO_DRIVER=null")
+    "${BIBIM_GL_TEST_ENVIRONMENT}XDG_DATA_HOME=${BIBIM_TEST_DATA}/standardgame;HOME=${BIBIM_TEST_DATA}/standardgame;BIBIM_AUDIO_DRIVER=null")
 
 add_executable(BBMainSmoke BBMainSmoke.cpp Platform/PinLoadedLibraries.cpp)
 target_link_libraries(BBMainSmoke PRIVATE Bibim)
@@ -112,4 +127,4 @@ target_compile_options(BBMainSmoke PRIVATE ${BIBIM_WARNING_OPTIONS})
 target_include_directories(BBMainSmoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 add_test(NAME BBMainSmoke COMMAND BBMainSmoke --flag "two words")
 set_tests_properties(BBMainSmoke PROPERTIES ENVIRONMENT
-    "SDL_VIDEO_DRIVER=offscreen;BIBIM_EXPECTED_STARTUP_ARGS=$<TARGET_FILE:BBMainSmoke> --flag two words")
+    "${BIBIM_GL_TEST_ENVIRONMENT}SDL_VIDEO_DRIVER=$<IF:$<BOOL:${BIBIM_MACOS}>,cocoa,offscreen>;BIBIM_EXPECTED_STARTUP_ARGS=$<TARGET_FILE:BBMainSmoke> --flag two words")

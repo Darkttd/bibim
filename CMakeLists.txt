@@ -36,7 +36,8 @@ endif()
 include_directories(${BIBIM_GLES2_INCLUDE_DIR} ${BIBIM_EGL_INCLUDE_DIR})
 # The GLES2 renderer calls gl* functions. No EGL function is called on Linux
 # or macOS (only the Android code path does), so libEGL is not linked.
-find_library(BIBIM_GLES2_LIBRARY GLESv2)
+# vcpkg's ANGLE names it libGLESv2_angle.
+find_library(BIBIM_GLES2_LIBRARY NAMES GLESv2 libGLESv2_angle)
 if(NOT BIBIM_GLES2_LIBRARY)
     message(FATAL_ERROR
         "OpenGL ES 2.0 library not found (libGLESv2). "

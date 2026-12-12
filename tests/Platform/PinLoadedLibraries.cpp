@@ -1,4 +1,8 @@
 #include "Platform/PinLoadedLibraries.h"
+
+// Apple clang has no LeakSanitizer (detect_leaks is unsupported on arm64 macOS),
+// so there is nothing to pin there, and <link.h> is glibc-only.
+#if !defined(__APPLE__)
 #include <dlfcn.h>
 #include <link.h>
 
@@ -16,3 +20,8 @@ void PinLoadedLibraries()
 {
     dl_iterate_phdr(PinLoadedLibrary, nullptr);
 }
+#else
+void PinLoadedLibraries()
+{
+}
+#endif

@@ -21,7 +21,9 @@ namespace
 
 OffscreenVideo::OffscreenVideo()
 {
+#if !defined(__APPLE__)
     REQUIRE(SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen"));
+#endif
     REQUIRE_MESSAGE(SDL_InitSubSystem(SDL_INIT_VIDEO), SDL_GetError());
 
     static const bool pinned = PinGLDriver();
