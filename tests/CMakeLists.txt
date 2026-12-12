@@ -56,7 +56,7 @@ if(BIBIM_WINDOWS)
     return()
 endif()
 
-# Linux only: the SDL3 platform layer, and tests that use POSIX file system
+# Linux and macOS only: the SDL3 platform layer, and tests that use POSIX file system
 # and environment functions.
 target_sources(BibimTests PRIVATE
     Diagnostics/SystemLoggerTest.cpp
@@ -80,22 +80,31 @@ set_tests_properties(BibimTests PROPERTIES ENVIRONMENT "BIBIM_AUDIO_DRIVER=null"
 # Environment reads the process environment once, so each setting runs in its
 # own process. The data directories are created under the build directory.
 set(BIBIM_TEST_DATA ${CMAKE_CURRENT_BINARY_DIR}/environment)
+# macOS ignores XDG_DATA_HOME and keeps app data under HOME, so entries that
+# write app data also point HOME at the build directory.
+if(BIBIM_MACOS)
+    set(BIBIM_HOME_DATA "Library/Application Support")
+    set(BIBIM_XDG_DATA "${BIBIM_TEST_DATA}/home/${BIBIM_HOME_DATA}")
+else()
+    set(BIBIM_HOME_DATA ".local/share")
+    set(BIBIM_XDG_DATA "${BIBIM_TEST_DATA}/xdg")
+endif()
 add_test(NAME EnvironmentKorean COMMAND BibimTests --test-case=Environment*)
 set_tests_properties(EnvironmentKorean PROPERTIES ENVIRONMENT
-    "LC_ALL=;LC_MESSAGES=;LANG=ko_KR.UTF-8;XDG_DATA_HOME=${BIBIM_TEST_DATA}/xdg;BIBIM_EXPECTED_LOCALE=ko-KR;BIBIM_EXPECTED_APPDATA=${BIBIM_TEST_DATA}/xdg")
+    "LC_ALL=;LC_MESSAGES=;LANG=ko_KR.UTF-8;XDG_DATA_HOME=${BIBIM_TEST_DATA}/xdg;HOME=${BIBIM_TEST_DATA}/home;BIBIM_EXPECTED_LOCALE=ko-KR;BIBIM_EXPECTED_APPDATA=${BIBIM_XDG_DATA}")
 add_test(NAME EnvironmentJapaneseOverride COMMAND BibimTests --test-case=Environment*)
 set_tests_properties(EnvironmentJapaneseOverride PROPERTIES ENVIRONMENT
-    "LC_ALL=ja_JP.UTF-8;LC_MESSAGES=;LANG=ko_KR.UTF-8;XDG_DATA_HOME=relative;HOME=${BIBIM_TEST_DATA}/home;BIBIM_EXPECTED_LOCALE=ja-JP;BIBIM_EXPECTED_APPDATA=${BIBIM_TEST_DATA}/home/.local/share")
+    "LC_ALL=ja_JP.UTF-8;LC_MESSAGES=;LANG=ko_KR.UTF-8;XDG_DATA_HOME=relative;HOME=${BIBIM_TEST_DATA}/home;BIBIM_EXPECTED_LOCALE=ja-JP;BIBIM_EXPECTED_APPDATA=${BIBIM_TEST_DATA}/home/${BIBIM_HOME_DATA}")
 add_test(NAME EnvironmentDefault COMMAND BibimTests --test-case=Environment*)
 set_tests_properties(EnvironmentDefault PROPERTIES ENVIRONMENT
-    "LC_ALL=;LC_MESSAGES=;LANG=C.UTF-8;XDG_DATA_HOME=;HOME=${BIBIM_TEST_DATA}/home;BIBIM_EXPECTED_LOCALE=en-US;BIBIM_EXPECTED_APPDATA=${BIBIM_TEST_DATA}/home/.local/share")
+    "LC_ALL=;LC_MESSAGES=;LANG=C.UTF-8;XDG_DATA_HOME=;HOME=${BIBIM_TEST_DATA}/home;BIBIM_EXPECTED_LOCALE=en-US;BIBIM_EXPECTED_APPDATA=${BIBIM_TEST_DATA}/home/${BIBIM_HOME_DATA}")
 add_test(NAME PreferencesTests COMMAND BibimTests --test-case=Preferences*)
 set_tests_properties(PreferencesTests PROPERTIES ENVIRONMENT
-    "XDG_DATA_HOME=${BIBIM_TEST_DATA}/preferences")
+    "XDG_DATA_HOME=${BIBIM_TEST_DATA}/preferences;HOME=${BIBIM_TEST_DATA}/preferences")
 add_test(NAME GameFrameworkTests COMMAND BibimTests --test-case=GameFramework*)
 add_test(NAME StandardGameTests COMMAND BibimTests --test-case=StandardGame*)
 set_tests_properties(StandardGameTests PROPERTIES ENVIRONMENT
-    "XDG_DATA_HOME=${BIBIM_TEST_DATA}/standardgame;BIBIM_AUDIO_DRIVER=null")
+    "XDG_DATA_HOME=${BIBIM_TEST_DATA}/standardgame;HOME=${BIBIM_TEST_DATA}/standardgame;BIBIM_AUDIO_DRIVER=null")
 
 add_executable(BBMainSmoke BBMainSmoke.cpp Platform/PinLoadedLibraries.cpp)
 target_link_libraries(BBMainSmoke PRIVATE Bibim)

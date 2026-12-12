@@ -5,6 +5,6 @@
 #include <Bibim/Environment.Windows.h>
 #include <Bibim/Environment.Android.h>
 #include <Bibim/Environment.iOS.h>
-#include <Bibim/Environment.Linux.h>
+#include <Bibim/Environment.Posix.h>
 
 #endif

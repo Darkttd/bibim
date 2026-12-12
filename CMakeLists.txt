@@ -66,7 +66,7 @@ file(GLOB BIBIM_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cp
 if(BIBIM_UNIX)
     list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Windows|DX9|Android|iOS|Mobile)\\.cpp$")
 else()
-    list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Linux|Unix|SDL3|GLES2|Android|iOS|Mobile)\\.cpp$")
+    list(FILTER BIBIM_SOURCES EXCLUDE REGEX "\\.(Linux|Posix|Unix|SDL3|GLES2|Android|iOS|Mobile)\\.cpp$")
 endif()
 
 # Test bed references headers that no longer exist in the repository.
@@ -478,6 +478,10 @@ target_link_libraries(Bibim
 )
 if(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
+    if(BIBIM_MACOS)
+        # Environment reads the system's preferred languages.
+        target_link_libraries(Bibim PRIVATE "-framework CoreFoundation")
+    endif()
 else()
     target_link_libraries(Bibim PUBLIC d3d9 d3dx9 winmm ws2_32 imm32)
     # windows.h would otherwise define min and max macros (Config.h defines

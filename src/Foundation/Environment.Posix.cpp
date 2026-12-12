@@ -1,11 +1,14 @@
 #include <Bibim/Config.h>
-#if (defined(BIBIM_PLATFORM_LINUX))
+#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
 
-#include <Bibim/Environment.Linux.h>
+#include <Bibim/Environment.Posix.h>
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
 #include <unistd.h>
+#if (defined(BIBIM_PLATFORM_MACOS))
+#   include <CoreFoundation/CoreFoundation.h>
+#endif
 
 namespace Bibim
 {
@@ -36,6 +39,28 @@ namespace Bibim
         return IsDirectory(path);
     }
 
+#if (defined(BIBIM_PLATFORM_MACOS))
+    // Apps started from Finder get no LANG, so the system's language list decides.
+    static String GetPreferredLanguage()
+    {
+        String result;
+        CFArrayRef languages = CFLocaleCopyPreferredLanguages();
+        if (languages == nullptr)
+            return result;
+
+        if (CFArrayGetCount(languages) > 0)
+        {
+            char buffer[64];
+            CFStringRef language = static_cast<CFStringRef>(CFArrayGetValueAtIndex(languages, 0));
+            if (CFStringGetCString(language, buffer, sizeof(buffer), kCFStringEncodingUTF8))
+                result = buffer;
+        }
+
+        CFRelease(languages);
+        return result;
+    }
+#endif
+
     Environment::Environment()
     {
         {
@@ -45,6 +70,16 @@ namespace Bibim
                 locale = GetNonEmptyVariable("LC_MESSAGES");
             if (locale == nullptr)
                 locale = GetNonEmptyVariable("LANG");
+
+#           if (defined(BIBIM_PLATFORM_MACOS))
+            String preferredLanguage;
+            if (locale == nullptr)
+            {
+                preferredLanguage = GetPreferredLanguage();
+                if (preferredLanguage.IsEmpty() == false)
+                    locale = preferredLanguage.CStr();
+            }
+#           endif
 
             if (locale && std::strncmp(locale, "ko", 2) == 0)
                 localeName = "ko-KR";
@@ -64,6 +99,11 @@ namespace Bibim
         }
 
         {
+#           if (defined(BIBIM_PLATFORM_MACOS))
+            const char* home = GetNonEmptyVariable("HOME");
+            if (home)
+                appDataDirectoryBase = String(home) + "/Library/Application Support";
+#           else
             // The XDG Base Directory spec ignores relative paths.
             const char* dataHome = GetNonEmptyVariable("XDG_DATA_HOME");
             const char* home = GetNonEmptyVariable("HOME");
@@ -71,6 +111,7 @@ namespace Bibim
                 appDataDirectoryBase = dataHome;
             else if (home)
                 appDataDirectoryBase = String(home) + "/.local/share";
+#           endif
         }
     }
 
