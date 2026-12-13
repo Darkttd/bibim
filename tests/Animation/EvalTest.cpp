@@ -3,8 +3,6 @@
 //
 // Not covered here (each crashes or is undefined behavior):
 // - EvalContext::GetValue<Color> without variables dereferences null
-// - a default-constructed EvalInterpolatorTemplate has no easing curve, so Evaluate dereferences null
-//   once its values and weight are set
 // - EvalTimeflow::Stop when the timeline holds the last reference destroys the eval mid-call
 // - EvalTimeflow::Update reads lastTimestamp, which is never initialized
 // Also not covered: EvalSelectorTemplate::GetCondition and SetCondition do not compile
@@ -197,6 +195,18 @@ TEST_CASE("EvalInterpolatorTemplate interpolates along its easing curve")
 
     eval->SetWeigt(nullptr);
     CHECK(eval->Evaluate(context) == 0.0f);
+}
+
+TEST_CASE("A default-constructed EvalInterpolatorTemplate interpolates linearly")
+{
+    EvalContext context;
+    SharedPointer<EvalFloatInterpolator> eval = new EvalFloatInterpolator();
+    CHECK(eval->GetEasingCurve() == LinearCurve::Instance);
+
+    eval->SetValue1(Float(0.0f));
+    eval->SetValue2(Float(10.0f));
+    eval->SetWeigt(Float(0.25f));
+    CHECK(eval->Evaluate(context) == 2.5f);
 }
 
 TEST_CASE("EvalCacheTemplate evaluates its source again when its update mode says so")
