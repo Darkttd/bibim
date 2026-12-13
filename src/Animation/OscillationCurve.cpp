@@ -18,7 +18,7 @@ namespace Bibim
     OscillationCurve::OscillationCurve(OscillationMode mode, int frequency, float strength)
         : mode(mode),
           frequency(Math::Max(frequency, 0)),
-          frequencyFloat(static_cast<float>(frequency)),
+          frequencyFloat(static_cast<float>(Math::Max(frequency, 0))),
           strength(strength)
     {
     }

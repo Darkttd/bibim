@@ -150,9 +150,8 @@ TEST_CASE("OscillationCurve starts still at frequency 4 and takes new settings")
     CHECK(clone->Ease(0.25f) == curve->Ease(0.25f));
 }
 
-TEST_CASE("OscillationCurve built with a negative frequency oscillates at frequency 0" * doctest::should_fail())
+TEST_CASE("OscillationCurve built with a negative frequency oscillates at frequency 0")
 {
-    // The constructor clamps the frequency it stores, but frequencyFloat uses the unclamped argument.
     OscillationCurve curve(OscillationCurve::Still, -3, 0.0f);
     CHECK(curve.GetFrequency() == 0);
     CHECK(curve.Ease(0.25f) == 0.5f);
