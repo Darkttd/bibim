@@ -82,7 +82,7 @@ namespace Bibim
         else
             lastTimestamp = timestamp;
 
-        time += dt;
+        time += dt * velocity;
         timeChanged = true;
     }
 
