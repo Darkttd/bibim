@@ -131,7 +131,7 @@ namespace Bibim
 
     void EvalTimeflow::SetDuration(float value)
     {
-        value = Math::Max(value, 0.0f);
+        duration = Math::Max(value, 0.0f);
     }
 
     void EvalTimeflow::OnRead(ComponentStreamReader& reader)
