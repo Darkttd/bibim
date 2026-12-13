@@ -5,7 +5,6 @@
 //
 // Not covered here (each use-after-free aborts under ASan, so they are fixed with their own tests):
 // - Start or Cancel(this) called from inside a callback
-// - TimelineGameComponent::SetTimeline(nullptr) when the timeline holds the last reference
 // - a Timeline destroyed before the SubTimeline, module or component that joined it
 //
 // Test cases state the intended behavior. A case marked doctest::should_fail

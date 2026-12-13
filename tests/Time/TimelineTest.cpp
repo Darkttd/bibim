@@ -2,7 +2,6 @@
 //
 // Not covered here (each use-after-free aborts under ASan, so they are fixed with their own tests):
 // - a Timeline destroyed before the SubTimeline, module or component that joined it
-// - TimelineGameComponent::SetTimeline(nullptr) when the timeline holds the last reference
 //
 // Test cases state the intended behavior. A case marked doctest::should_fail
 // documents a known bug: it is expected to fail until the bug is fixed, and then
@@ -461,6 +460,21 @@ TEST_CASE("TimelineGameComponent joins its timeline, which keeps it alive until 
     component.Reset(raw);
     component->SetTimeline(nullptr);
     CHECK(timeline.GetItems().empty());
+}
+
+TEST_CASE("TimelineGameComponent leaves a timeline that holds its last reference")
+{
+    Timeline first;
+    Timeline second;
+    TestTimelineComponent* component = new TestTimelineComponent();
+    component->SetTimeline(&first);
+
+    component->SetTimeline(&second);
+    CHECK(first.GetItems().empty());
+    CHECK(second.Contains(component));
+
+    component->SetTimeline(nullptr);
+    CHECK(second.GetItems().empty());
 }
 
 TEST_CASE("A cloned TimelineGameComponent joins the original's timeline")
