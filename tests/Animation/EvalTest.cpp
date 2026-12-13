@@ -5,7 +5,6 @@
 // - EvalContext::GetValue<Color> without variables dereferences null
 // - a default-constructed EvalInterpolatorTemplate has no easing curve, so Evaluate dereferences null
 //   once its values and weight are set
-// - EvalTimeflow::Stop when the timeline holds the last reference destroys the eval mid-call
 // - EvalTimeflow::Update reads lastTimestamp, which is never initialized
 // Also not covered: EvalSelectorTemplate::GetCondition and SetCondition do not compile
 // (they use source, but the member is condition).
@@ -313,6 +312,23 @@ TEST_CASE("EvalTimeflow joins its timeline while started")
 
     timeflow->Stop();
     CHECK(timeline.GetItems().empty());
+}
+
+TEST_CASE("EvalTimeflow stops and moves between timelines while a timeline holds the last reference")
+{
+    Timeline first;
+    Timeline second;
+    EvalTimeflow* timeflow = new EvalTimeflow();
+    timeflow->SetStopBehavior(EvalTimeflow::ResetAtStop);
+    timeflow->SetTimeline(&first);
+    timeflow->Start();
+
+    timeflow->SetTimeline(&second);
+    CHECK(first.GetItems().empty());
+    CHECK(second.Contains(timeflow));
+
+    timeflow->Stop();
+    CHECK(second.GetItems().empty());
 }
 
 TEST_CASE("EvalTimeflow takes a new duration")
