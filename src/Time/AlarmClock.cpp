@@ -76,7 +76,8 @@ namespace Bibim
 
     void AlarmClock::Update(float dt, int timestamp)
     {
-        if (alarms.empty() || 
+        if (alarms.empty() ||
+            GetStatus() != ActiveStatus ||
             Seal(timestamp))
             return;
 

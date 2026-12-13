@@ -506,9 +506,8 @@ TEST_CASE("AlarmClock rings a full alarm time after a tick restarts it")
     clock.CancelAll();
 }
 
-TEST_CASE("AlarmClock does not run its alarms while inactive or dead" * doctest::should_fail())
+TEST_CASE("AlarmClock does not run its alarms while inactive or dead")
 {
-    // Unlike Timeline, AlarmClock::Update does not check the module's status.
     CallbackLog log;
     AlarmClock clock;
     clock.Start(new TestCallback(log), AlarmClock::DefaultGroup, 1.0f, NoAlarm);
