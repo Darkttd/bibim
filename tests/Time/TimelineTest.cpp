@@ -346,10 +346,8 @@ TEST_CASE("Timeline updates an item added during an update from the next update 
     CHECK(added.GetCount() == 1);
 }
 
-TEST_CASE("Timeline does not update an item that an earlier item removes by index during the update"
-          * doctest::should_fail())
+TEST_CASE("Timeline does not update an item that an earlier item removes by index during the update")
 {
-    // Unlike Remove, RemoveAt does not drop the item from the copy of the list that the update walks.
     CountingItem target;
     Timeline timeline;
     ActingItem remover(timeline, ActingItem::RemoveSecond, nullptr);
@@ -361,10 +359,8 @@ TEST_CASE("Timeline does not update an item that an earlier item removes by inde
     CHECK(target.GetCount() == 0);
 }
 
-TEST_CASE("Timeline does not update the items that an earlier item clears during the update"
-          * doctest::should_fail())
+TEST_CASE("Timeline does not update the items that an earlier item clears during the update")
 {
-    // Clear does not drop the items from the copy of the list that the update walks either.
     CountingItem target;
     Timeline timeline;
     ActingItem clearer(timeline, ActingItem::ClearAll, nullptr);
