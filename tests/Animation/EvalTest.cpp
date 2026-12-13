@@ -6,7 +6,6 @@
 // - a default-constructed EvalInterpolatorTemplate has no easing curve, so Evaluate dereferences null
 //   once its values and weight are set
 // - EvalTimeflow::Stop when the timeline holds the last reference destroys the eval mid-call
-// - EvalTimeflow::Update reads lastTimestamp, which is never initialized
 // Also not covered: EvalSelectorTemplate::GetCondition and SetCondition do not compile
 // (they use source, but the member is condition).
 //
@@ -313,6 +312,17 @@ TEST_CASE("EvalTimeflow joins its timeline while started")
 
     timeflow->Stop();
     CHECK(timeline.GetItems().empty());
+}
+
+TEST_CASE("EvalTimeflow moves on its first update, at timestamp 0")
+{
+    SharedPointer<EvalTimeflow> timeflow = new EvalTimeflow();
+    timeflow->SetDuration(2.0f);
+    timeflow->Update(0.5f, 0);
+    CHECK(timeflow->GetTime() == 0.5f);
+
+    timeflow->Update(0.5f, 0);
+    CHECK(timeflow->GetTime() == 0.5f);
 }
 
 TEST_CASE("EvalTimeflow takes a new duration")
