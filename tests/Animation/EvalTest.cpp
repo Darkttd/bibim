@@ -2,7 +2,6 @@
 // Sequence evals are tested in SequenceTest.cpp.
 //
 // Not covered here (each crashes or is undefined behavior):
-// - EvalContext::GetValue<Color> without variables dereferences null
 // - EvalTimeflow::Stop when the timeline holds the last reference destroys the eval mid-call
 // - EvalTimeflow::Update reads lastTimestamp, which is never initialized
 // Also not covered: EvalSelectorTemplate::GetCondition and SetCondition do not compile
@@ -268,6 +267,7 @@ TEST_CASE("Eval variables read their value from the context's variables")
     EvalContext empty;
     CHECK(count->Evaluate(empty) == 0);
     CHECK(SharedPointer<EvalFloatVariable>(new EvalFloatVariable("speed"))->Evaluate(empty) == 0.0f);
+    CHECK(SharedPointer<EvalColorVariable>(new EvalColorVariable("tint"))->Evaluate(empty) == Color::TransparentBlack);
 }
 
 TEST_CASE("EvalUnitRandom repeats the same values from the same seed")

@@ -75,7 +75,10 @@ namespace Bibim
     template <>
     Color EvalContext::GetValue<Color>(const String& name)
     {
-        return variables->GetValue(name).CastColor();
+        if (variables)
+            return variables->GetValue(name).CastColor();
+        else
+            return Color::TransparentBlack;
     }
 
     template <>
