@@ -14,6 +14,8 @@ namespace Bibim
 
     Timeline::~Timeline()
     {
+        for (ItemCollection::iterator it = items.begin(); it != items.end(); ++it)
+            (*it)->OnTimelineDestroyed();
     }
 
     void Timeline::Update(float dt, int timestamp)

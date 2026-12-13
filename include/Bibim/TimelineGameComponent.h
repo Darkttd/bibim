@@ -16,6 +16,8 @@ namespace Bibim
             inline Timeline* GetTimeline() const;
             void SetTimeline(Timeline* value);
 
+            virtual void OnTimelineDestroyed();
+
         protected:
             TimelineGameComponent();
 

@@ -1,7 +1,6 @@
 // Tests for Timeline, SubTimeline, TimelineGameModule and TimelineGameComponent.
 //
 // Not covered here (each use-after-free aborts under ASan, so they are fixed with their own tests):
-// - a Timeline destroyed before the SubTimeline, module or component that joined it
 // - TimelineGameComponent::SetTimeline(nullptr) when the timeline holds the last reference
 //
 // Test cases state the intended behavior. A case marked doctest::should_fail
@@ -9,10 +8,14 @@
 // the marker must be removed (doctest reports a should_fail case that passes).
 #include <Bibim/Config.h>
 #include <Bibim/AlarmClock.h>
+#include <Bibim/EvalTimeflow.h>
 #include <Bibim/IUpdateable.h>
 #include <Bibim/SubTimeline.h>
 #include <Bibim/Timeline.h>
 #include <Bibim/TimelineGameComponent.h>
+#include <Bibim/UICCParticleSystem.h>
+#include <Bibim/UIForceGridEffect.h>
+#include <Bibim/UISprite.h>
 #include <doctest.h>
 #include <vector>
 
@@ -84,6 +87,11 @@ namespace
                   target(target),
                   done(false)
             {
+            }
+
+            virtual ~ActingItem()
+            {
+                timeline.Remove(this);
             }
 
             virtual void Update(float /*dt*/, int /*timestamp*/)
@@ -457,7 +465,6 @@ TEST_CASE("TimelineGameComponent joins its timeline, which keeps it alive until 
     timeline.Update(0.1f, 2);
     CHECK(raw->GetCount() == 2);
 
-    // Leave before the timeline is destroyed; a component outliving its timeline is a known use-after-free.
     component.Reset(raw);
     component->SetTimeline(nullptr);
     CHECK(timeline.GetItems().empty());
@@ -476,4 +483,36 @@ TEST_CASE("A cloned TimelineGameComponent joins the original's timeline")
 
     original->SetTimeline(nullptr);
     clone->SetTimeline(nullptr);
+}
+
+TEST_CASE("Items that joined a Timeline can outlive it")
+{
+    Timeline* timeline = new Timeline();
+    SubTimeline* sub = new SubTimeline();
+    sub->SetParent(timeline);
+    AlarmClock* clock = new AlarmClock();
+    clock->SetTimeline(timeline);
+    SharedPointer<TestTimelineComponent> component = new TestTimelineComponent();
+    component->SetTimeline(timeline);
+    SharedPointer<EvalTimeflow> timeflow = new EvalTimeflow();
+    timeflow->SetTimeline(timeline);
+    timeflow->Start();
+    SharedPointer<UISprite> sprite = new UISprite();
+    sprite->SetTimeline(timeline);
+    SharedPointer<UICCParticleSystem> particles = new UICCParticleSystem();
+    particles->SetTimeline(timeline);
+    SharedPointer<UIForceGridEffect> grid = new UIForceGridEffect();
+    grid->SetTimeline(timeline);
+
+    delete timeline;
+    CHECK(sub->GetParent() == nullptr);
+    CHECK(clock->GetTimeline() == nullptr);
+    CHECK(component->GetTimeline() == nullptr);
+    CHECK(timeflow->GetTimeline() == nullptr);
+    CHECK(sprite->GetTimeline() == nullptr);
+    CHECK(particles->GetTimeline() == nullptr);
+    CHECK(grid->GetTimeline() == nullptr);
+
+    delete sub;
+    delete clock;
 }

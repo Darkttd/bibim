@@ -115,6 +115,7 @@ namespace Bibim
                     virtual ~Updater();
 
                     virtual void Update(float dt, int timestamp);
+                    virtual void OnTimelineDestroyed();
 
                 public:
                     UIForceGridEffect* o;

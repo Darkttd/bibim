@@ -178,6 +178,11 @@ namespace Bibim
     {
     }
 
+    void UICCParticleSystem::Updater::OnTimelineDestroyed()
+    {
+        o->timeline = nullptr;
+    }
+
     void UICCParticleSystem::Updater::Update(float dt, int timestamp)
     {
         o->OnStep(dt, timestamp);

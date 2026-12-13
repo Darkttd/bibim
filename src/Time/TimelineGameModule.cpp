@@ -15,6 +15,11 @@ namespace Bibim
             timeline->Remove(this);
     }
 
+    void TimelineGameModule::OnTimelineDestroyed()
+    {
+        timeline = nullptr;
+    }
+
     void TimelineGameModule::SetTimeline(Timeline* value)
     {
         if (timeline != value)

@@ -566,6 +566,11 @@ namespace Bibim
     {
     }
 
+    void UIForceGridEffect::Updater::OnTimelineDestroyed()
+    {
+        o->timeline = nullptr;
+    }
+
     void UIForceGridEffect::Updater::Update(float dt, int timestamp)
     {
         o->OnStep(dt, timestamp);

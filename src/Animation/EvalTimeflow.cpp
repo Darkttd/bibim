@@ -115,6 +115,11 @@ namespace Bibim
         return evaluatedTime;
     }
 
+    void EvalTimeflow::OnTimelineDestroyed()
+    {
+        timeline = nullptr;
+    }
+
     void EvalTimeflow::SetTimeline(Timeline* value)
     {
         if (timeline != value)
