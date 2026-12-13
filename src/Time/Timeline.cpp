@@ -62,40 +62,37 @@ namespace Bibim
     bool Timeline::Remove(IUpdateable* item)
     {
         ItemCollection::iterator it = std::find(items.begin(), items.end(), item);
-        if (it != items.end())
-        {
-            const int index = static_cast<int>(std::distance(items.begin(), it));
-            items.erase(it);
-            objects.erase(objects.begin() + index);
-            
-            const int count = static_cast<int>(temporaryItems.size());
-            for (int i = index; i < count; i++)
-            {
-                if (temporaryItems[i] == item)
-                {
-                    temporaryItems[i] = nullptr;
-                    break;
-                }
-            }
-
-            return true;
-        }
-        else
+        if (it == items.end())
             return false;
+
+        RemoveAt(static_cast<int>(std::distance(items.begin(), it)));
+        return true;
     }
 
     void Timeline::RemoveAt(int index)
     {
         BBAssert(0 <= index && index < static_cast<int>(items.size()));
 
+        IUpdateable* item = items[index];
         items.erase(items.begin() + index);
         objects.erase(objects.begin() + index);
+
+        const int count = static_cast<int>(temporaryItems.size());
+        for (int i = index; i < count; i++)
+        {
+            if (temporaryItems[i] == item)
+            {
+                temporaryItems[i] = nullptr;
+                break;
+            }
+        }
     }
 
     void Timeline::Clear()
     {
         items.clear();
         objects.clear();
+        std::fill(temporaryItems.begin(), temporaryItems.end(), static_cast<IUpdateable*>(nullptr));
     }
 
     bool Timeline::Contains(IUpdateable* item) const
