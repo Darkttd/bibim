@@ -135,9 +135,8 @@ TEST_CASE("A looped EvalSequenceTemplate starts over after the sequence's durati
     CHECK(eval->Evaluate(context) == 5.0f);
 }
 
-TEST_CASE("EvalSequenceTemplate plays at its velocity" * doctest::should_fail())
+TEST_CASE("EvalSequenceTemplate plays at its velocity")
 {
-    // Update adds dt to the time without multiplying it by the velocity.
     EvalContext context;
     SharedPointer<EvalFloatSequence> eval = new EvalFloatSequence();
     eval->SetSource(MakeSequence());
