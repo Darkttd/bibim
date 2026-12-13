@@ -315,9 +315,8 @@ TEST_CASE("EvalTimeflow joins its timeline while started")
     CHECK(timeline.GetItems().empty());
 }
 
-TEST_CASE("EvalTimeflow takes a new duration" * doctest::should_fail())
+TEST_CASE("EvalTimeflow takes a new duration")
 {
-    // SetDuration clamps its argument and never stores it.
     SharedPointer<EvalTimeflow> timeflow = new EvalTimeflow();
     timeflow->SetDuration(2.0f);
     CHECK(timeflow->GetDuration() == 2.0f);
