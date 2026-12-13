@@ -20,7 +20,7 @@ namespace Bibim
 
     float EvalUnitRandom::Evaluate(EvalContext& /*context*/)
     {
-        const int generatedValue = seed % 1001;
+        const int generatedValue = static_cast<int>(static_cast<unsigned int>(seed) % 1001u);
         const float value = static_cast<float>(generatedValue) * 0.001f;
         seed = 49327 * (seed & 0xABCDABCD) + (seed >> 16);
 
