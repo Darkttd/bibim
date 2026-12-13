@@ -85,9 +85,8 @@ TEST_CASE("SequenceTemplate inserts, replaces and removes keyframes")
     CHECK(sequence->GetDuration() == 0.0f);
 }
 
-TEST_CASE("SequenceTemplate updates its duration when keyframes are added or removed" * doctest::should_fail())
+TEST_CASE("SequenceTemplate updates its duration when keyframes are added, inserted or removed")
 {
-    // AddKeyframe and RemoveKeyframe do not reset the cached duration.
     SharedPointer<FloatSequence> sequence = MakeSequence();
     REQUIRE(sequence->GetDuration() == 3.0f);
 
@@ -96,6 +95,9 @@ TEST_CASE("SequenceTemplate updates its duration when keyframes are added or rem
 
     sequence->RemoveKeyframe(0);
     CHECK(sequence->GetDuration() == 4.0f);
+
+    sequence->InsertKeyframe(0, FloatKeyframe(40.0f, 1.5f));
+    CHECK(sequence->GetDuration() == 5.5f);
 }
 
 TEST_CASE("EvalSequenceTemplate interpolates between the keyframes at its time")
