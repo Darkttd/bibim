@@ -238,6 +238,8 @@ namespace Bibim
     {
         if (Group* g = FindGroup(group))
             g->Scale = value;
+        else
+            groups.push_back(Group(group, value));
 
         const int count = static_cast<int>(alarms.size());
         for (int i = 0; i < count; i++)
