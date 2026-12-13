@@ -436,9 +436,8 @@ TEST_CASE("AlarmClock scales the time of the alarms in a group")
     clock.CancelAll();
 }
 
-TEST_CASE("AlarmClock reports the scale set for a group" * doctest::should_fail())
+TEST_CASE("AlarmClock reports the scale set for a group")
 {
-    // SetScale only changes the alarms already running; the group's scale is never stored.
     AlarmClock clock;
     CHECK(clock.GetScale(1) == 1.0f);
 
@@ -446,9 +445,8 @@ TEST_CASE("AlarmClock reports the scale set for a group" * doctest::should_fail(
     CHECK(clock.GetScale(1) == 2.0f);
 }
 
-TEST_CASE("AlarmClock applies a group's scale to alarms started after it was set" * doctest::should_fail())
+TEST_CASE("AlarmClock applies a group's scale to alarms started after it was set")
 {
-    // The group's scale is never stored, so a new alarm starts at scale 1.
     CallbackLog log;
     AlarmClock clock;
     clock.SetScale(1, 0.0f);
