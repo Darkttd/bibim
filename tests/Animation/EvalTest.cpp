@@ -276,9 +276,8 @@ TEST_CASE("EvalUnitRandom repeats the same values from the same seed")
     CHECK(b->GetInitialSeed() == 0);
 }
 
-TEST_CASE("EvalUnitRandom evaluates to values from 0 to 1" * doctest::should_fail())
+TEST_CASE("EvalUnitRandom evaluates to values from 0 to 1")
 {
-    // The seed update overflows int to negative, and seed % 1001 is then negative.
     EvalContext context;
     SharedPointer<EvalUnitRandom> random = new EvalUnitRandom();
     random->SetInitialSeed(12345);
