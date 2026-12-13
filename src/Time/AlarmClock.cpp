@@ -1,6 +1,7 @@
 #include <Bibim/Config.h>
 #include <Bibim/AlarmClock.h>
 #include <Bibim/Assert.h>
+#include <Bibim/Math.h>
 #include <algorithm>
 
 namespace Bibim
@@ -91,14 +92,23 @@ namespace Bibim
             if (item.Scale <= 0.0f)
                 continue;
 
+            const float scaledDt = dt * item.Scale;
+            const bool alarmRunning = item.RemainAlarmTime >= 0.0f;
+            if (alarmRunning)
+                item.RemainAlarmTime -= scaledDt;
+
             if (item.RemainTickTime >= 0.0f)
             {
-                item.RemainTickTime -= dt * item.Scale;
+                item.RemainTickTime -= scaledDt;
                 if (item.RemainTickTime <= 0.0f)
                 {
                     if (callbacks[i])
                     {
-                        switch (callbacks[i]->OnTick(this, alarms[i].AlarmTime - item.RemainAlarmTime, alarms[i].AlarmTime))
+                        float elapsedAlarmTime = alarms[i].AlarmTime - item.RemainAlarmTime;
+                        if (alarmRunning)
+                            elapsedAlarmTime = Math::Min(elapsedAlarmTime, alarms[i].AlarmTime);
+
+                        switch (callbacks[i]->OnTick(this, elapsedAlarmTime, alarms[i].AlarmTime))
                         {
                             case Callback::Continue:
                                 item.RemainTickTime = alarms[i].TickTime;
@@ -124,9 +134,8 @@ namespace Bibim
                 }
             }
 
-            if (item.RemainAlarmTime >= 0.0f)
+            if (alarmRunning)
             {
-                item.RemainAlarmTime -= dt * item.Scale;
                 if (item.RemainAlarmTime <= 0.0f)
                 {
                     if (callbacks[i])

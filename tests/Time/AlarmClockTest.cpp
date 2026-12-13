@@ -459,9 +459,8 @@ TEST_CASE("AlarmClock applies a group's scale to alarms started after it was set
     clock.CancelAll();
 }
 
-TEST_CASE("AlarmClock tells a tick how much of the alarm time has passed" * doctest::should_fail())
+TEST_CASE("AlarmClock tells a tick how much of the alarm time has passed")
 {
-    // The elapsed time is taken before the alarm time of the current update is counted, so it lags one update.
     CallbackLog log;
     AlarmClock clock;
     clock.Start(new TestCallback(log), AlarmClock::DefaultGroup, 1.0f, 4.0f);
@@ -476,9 +475,21 @@ TEST_CASE("AlarmClock tells a tick how much of the alarm time has passed" * doct
     clock.CancelAll();
 }
 
-TEST_CASE("AlarmClock rings a full alarm time after a tick restarts it" * doctest::should_fail())
+TEST_CASE("AlarmClock tells a tick on the update the alarm rings no more than the alarm time")
 {
-    // The update whose tick restarts the alarm also takes its time off the restarted alarm.
+    CallbackLog log;
+    AlarmClock clock;
+    clock.Start(new TestCallback(log), AlarmClock::DefaultGroup, 1.0f, 2.5f);
+
+    int timestamp = 0;
+    Run(clock, 3, 1.0f, timestamp);
+    REQUIRE(log.GetTicks() == 3);
+    CHECK(log.TickElapsed[2] == 2.5f);
+    CHECK(log.Alarms == 1);
+}
+
+TEST_CASE("AlarmClock rings a full alarm time after a tick restarts it")
+{
     CallbackLog log;
     AlarmClock clock;
     TestCallback* callback = new TestCallback(log);
