@@ -161,6 +161,7 @@ namespace Bibim
             return;
 
         keyframes.push_back(item);
+        ResetDuration();
         startTimeChanged = true;
     }
 
@@ -173,6 +174,7 @@ namespace Bibim
             return;
 
         keyframes.insert(keyframes.begin() + index, item);
+        ResetDuration();
         startTimeChanged = true;
     }
 
@@ -189,6 +191,7 @@ namespace Bibim
             return;
 
         keyframes.erase(keyframes.begin() + index);
+        ResetDuration();
         startTimeChanged = true;
     }
 
