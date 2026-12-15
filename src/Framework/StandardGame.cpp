@@ -303,6 +303,9 @@ namespace Bibim
                 storageNode->AttachChild(map);
             }
         }
+#       else
+        (void)name;
+        (void)priority;
 #       endif
     }
 

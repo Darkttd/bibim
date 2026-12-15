@@ -3,7 +3,7 @@
 #define __BIBIM_FILESTREAM_POSIX_H__
 
 #include <Bibim/FWD.h>
-#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
+#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS) || defined(BIBIM_PLATFORM_WEB))
 
 #include <Bibim/Stream.h>
 #include <Bibim/String.h>

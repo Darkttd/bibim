@@ -24,7 +24,9 @@ namespace Bibim
             AudioDevice();
             virtual ~AudioDevice();
 
+#           if (defined(BIBIM_PLATFORM_PC))
             void AddArchive(MPQ* mpq);
+#           endif
 
             inline float GetDuration(const String& uri) const;
             float GetDurationByChars(const char* uri) const;

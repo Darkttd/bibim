@@ -1,5 +1,6 @@
-# CMake build of the Bibim engine for Linux, macOS and for 64-bit Windows with
-# MinGW-w64 (natively or cross-compiled with cmake/mingw-w64-x86_64.cmake).
+# CMake build of the Bibim engine for Linux, macOS, the web (Emscripten, with
+# emcmake) and for 64-bit Windows with MinGW-w64 (natively or cross-compiled
+# with cmake/mingw-w64-x86_64.cmake).
 # The Visual Studio build stays in build/vs20xx, Android in build/eclipse and
 # iOS in build/xcode6.
 cmake_minimum_required(VERSION 3.16)
@@ -7,6 +8,9 @@ project(Bibim LANGUAGES C CXX)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(BIBIM_LINUX ON)
+    set(BIBIM_UNIX ON)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+    set(BIBIM_WEB ON)
     set(BIBIM_UNIX ON)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     set(BIBIM_MACOS ON)
@@ -18,11 +22,16 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows" AND MINGW)
     set(BIBIM_WINDOWS ON)
 else()
     message(FATAL_ERROR
-        "This CMake build targets Linux, macOS and MinGW-w64 on Windows. "
+        "This CMake build targets Linux, macOS, Emscripten and MinGW-w64 on Windows. "
         "Use build/vs20xx for Visual Studio.")
 endif()
 
-if(BIBIM_UNIX)
+if(BIBIM_WEB)
+# Emscripten provides OpenGL ES 2.0 (over WebGL) and SDL3 (as a port).
+add_library(SDL3::SDL3 INTERFACE IMPORTED)
+target_compile_options(SDL3::SDL3 INTERFACE --use-port=sdl3)
+target_link_options(SDL3::SDL3 INTERFACE --use-port=sdl3)
+elseif(BIBIM_UNIX)
 # The GLES2 renderer includes the OpenGL ES 2.0 and EGL headers. Fail at
 # configure time with a clear message instead of midway through the build.
 find_path(BIBIM_GLES2_INCLUDE_DIR GLES2/gl2.h)
@@ -214,6 +223,8 @@ target_compile_options(freetype PRIVATE $<$<C_COMPILER_ID:GNU,Clang>:-fno-saniti
 # the same definitions: _7ZIP_ST (single-threaded LZMA) and BZ_STRICT_ANSI.
 # __SYS_ZLIB uses the bundled zlib target instead of StormLib's copy.
 set(BIBIM_STORMLIB_DIR ${BIBIM_EXTLIBS}/StormLib)
+# MPQ archives are read on PC only (BIBIM_PLATFORM_PC).
+if(NOT BIBIM_WEB)
 add_library(stormlib STATIC
     ${BIBIM_STORMLIB_DIR}/src/FileStream.cpp
     ${BIBIM_STORMLIB_DIR}/src/SBaseCommon.cpp
@@ -456,12 +467,13 @@ if(BIBIM_WINDOWS)
     # FileStream.cpp opens http:// archives with WinINet.
     target_link_libraries(stormlib PRIVATE wininet)
 endif()
+endif()
 
 add_library(miniaudio STATIC ${BIBIM_EXTLIBS}/miniaudio-custom/miniaudio-all.c)
 target_include_directories(miniaudio PUBLIC ${BIBIM_EXTLIBS}/miniaudio)
 if(BIBIM_UNIX)
     # The audio backends (PulseAudio, ALSA, JACK; Core Audio on macOS) are
-    # loaded with dlopen.
+    # loaded with dlopen; the web uses Web Audio instead.
     find_package(Threads REQUIRED)
     target_link_libraries(miniaudio PUBLIC Threads::Threads m ${CMAKE_DL_LIBS})
 endif()
@@ -475,9 +487,16 @@ add_library(Bibim STATIC
 )
 target_link_libraries(Bibim
     PUBLIC lua
-    PRIVATE png jpeg freetype stormlib miniaudio yyjson
+    PRIVATE png jpeg freetype miniaudio yyjson
 )
-if(BIBIM_UNIX)
+if(NOT BIBIM_WEB)
+    target_link_libraries(Bibim PRIVATE stormlib)
+endif()
+if(BIBIM_WEB)
+    target_link_libraries(Bibim PRIVATE SDL3::SDL3)
+    # SDL3::SDL3's link option does not reach executables through a PRIVATE link.
+    target_link_options(Bibim INTERFACE --use-port=sdl3)
+elseif(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
     if(BIBIM_MACOS)
         # Environment reads the system's preferred languages.
@@ -511,7 +530,13 @@ target_compile_options(Bibim PRIVATE ${BIBIM_WARNING_OPTIONS})
 # Config.h derives BIBIM_DEBUG from _DEBUG, as on Windows.
 target_compile_definitions(Bibim PUBLIC $<$<CONFIG:Debug>:_DEBUG>)
 
-option(BIBIM_BUILD_TESTS "Build the engine unit tests (tests/)" ON)
+# The tests do not build for the web yet.
+if(BIBIM_WEB)
+    set(BIBIM_BUILD_TESTS_DEFAULT OFF)
+else()
+    set(BIBIM_BUILD_TESTS_DEFAULT ON)
+endif()
+option(BIBIM_BUILD_TESTS "Build the engine unit tests (tests/)" ${BIBIM_BUILD_TESTS_DEFAULT})
 if(BIBIM_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

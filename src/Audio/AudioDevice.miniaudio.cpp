@@ -4,8 +4,10 @@
 #include <Bibim/AudioDevice.miniaudio.h>
 #include <Bibim/FileStream.h>
 #include <Bibim/Log.h>
-#include <Bibim/MPQ.h>
-#include <Bibim/MPQStream.h>
+#if (defined(BIBIM_PLATFORM_PC))
+#   include <Bibim/MPQ.h>
+#   include <Bibim/MPQStream.h>
+#endif
 #include <miniaudio.h>
 #include <cstdlib>
 #include <vector>
@@ -32,10 +34,12 @@ namespace Bibim
                 return &callbacks;
             }
 
+#           if (defined(BIBIM_PLATFORM_PC))
             void AddArchive(MPQ* mpq)
             {
                 archives.push_back(mpq);
             }
+#           endif
 
         private:
             static FileSystem* From(ma_vfs* vfs)
@@ -55,6 +59,7 @@ namespace Bibim
 
                 *file = nullptr;
 
+#               if (defined(BIBIM_PLATFORM_PC))
                 const std::vector<MPQPtr>& archives = From(vfs)->archives;
                 for (std::vector<MPQPtr>::const_reverse_iterator it = archives.rbegin(); it != archives.rend(); ++it)
                 {
@@ -64,6 +69,9 @@ namespace Bibim
                         return MA_SUCCESS;
                     }
                 }
+#               else
+                (void)vfs;
+#               endif
 
                 FileStreamPtr stream = new FileStream(path, FileStream::ReadOnly);
                 if (stream->CanRead() == false)
@@ -126,7 +134,9 @@ namespace Bibim
 
         private:
             ma_vfs_callbacks callbacks;
+#           if (defined(BIBIM_PLATFORM_PC))
             std::vector<MPQPtr> archives;
+#           endif
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -190,6 +200,7 @@ namespace Bibim
         delete fileSystem;
     }
 
+#   if (defined(BIBIM_PLATFORM_PC))
     void AudioDevice::AddArchive(MPQ* mpq)
     {
         if (mpq)
@@ -199,6 +210,7 @@ namespace Bibim
             durations.clear();
         }
     }
+#   endif
 
     float AudioDevice::GetDurationByChars(const char* uri) const
     {
