@@ -524,13 +524,7 @@ target_compile_options(Bibim PRIVATE ${BIBIM_WARNING_OPTIONS})
 # Config.h derives BIBIM_DEBUG from _DEBUG, as on Windows.
 target_compile_definitions(Bibim PUBLIC $<$<CONFIG:Debug>:_DEBUG>)
 
-# The tests do not build for the web yet.
-if(BIBIM_WEB)
-    set(BIBIM_BUILD_TESTS_DEFAULT OFF)
-else()
-    set(BIBIM_BUILD_TESTS_DEFAULT ON)
-endif()
-option(BIBIM_BUILD_TESTS "Build the engine unit tests (tests/)" ${BIBIM_BUILD_TESTS_DEFAULT})
+option(BIBIM_BUILD_TESTS "Build the engine unit tests (tests/)" ON)
 if(BIBIM_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

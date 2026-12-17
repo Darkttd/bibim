@@ -34,6 +34,7 @@ add_executable(BibimTests
     IO/DumpStreamTest.cpp
     IO/ForkStreamTest.cpp
     IO/MemoryStreamTest.cpp
+    Lua/LuaBytecodeTest.cpp
     Lua/LuaLexerTest.cpp
     Lua/LuaTableTest.cpp
     Module/GameModuleFactoryTest.cpp
@@ -53,6 +54,15 @@ if(BIBIM_WINDOWS)
     add_executable(BBMainLink WIN32 BBMainLink.cpp)
     target_link_libraries(BBMainLink PRIVATE Bibim)
     target_compile_options(BBMainLink PRIVATE ${BIBIM_WARNING_OPTIONS})
+    return()
+endif()
+
+if(BIBIM_WEB)
+    target_compile_options(BibimTests PRIVATE -fexceptions)
+    target_link_options(BibimTests PRIVATE -fexceptions -sALLOW_MEMORY_GROWTH)
+    # Playing audio needs a device thread, which a build without pthreads cannot start.
+    add_test(NAME BibimTests COMMAND BibimTests
+        "--test-case-exclude=miniaudio AudioDevice*,miniaudio BGM*,miniaudio SoundFX*,miniaudio engine*")
     return()
 endif()
 
