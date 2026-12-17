@@ -1,0 +1,58 @@
+# Build the engine core with Emscripten and run the unit tests under Node (see CMakeLists.txt, tests/).
+name: Web
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  EMSDK_VERSION: 7.0.5
+
+jobs:
+  build-and-test:
+    name: Web ${{ matrix.build_type }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+
+      # The SDL3 port and the system libraries Emscripten builds on first use.
+      - name: Set the Emscripten cache directory
+        run: echo "EM_CACHE=$RUNNER_TEMP/emscripten-cache" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.EM_CACHE }}
+          key: emscripten-${{ env.EMSDK_VERSION }}-${{ matrix.build_type }}
+
+      - name: Install Emscripten
+        run: |
+          git clone --quiet --depth 1 --branch "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+
+      - name: Configure
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S . -B build-web -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Build
+        run: cmake --build build-web
+
+      # emcmake sets Node as the emulator, so ctest runs BibimTests.js with it.
+      - name: Test
+        run: ctest --test-dir build-web --output-on-failure

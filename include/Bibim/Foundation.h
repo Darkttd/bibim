@@ -69,7 +69,7 @@ namespace Bibim
 #    include <iostream>
 #endif
 
-#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
+#if (defined(BIBIM_PLATFORM_POSIX))
 #    include <cstddef>
 #endif
 

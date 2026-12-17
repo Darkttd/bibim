@@ -14,6 +14,7 @@ for asset processing and debugging.
 | Android | OpenGL ES 2.0 | `build/eclipse` (Java side only; native build files are not in this repository) | Previously supported |
 | iOS | OpenGL ES 2.0 | `build/xcode6` | Previously supported |
 | Linux | OpenGL ES 2.0 | – | Port in progress |
+| Web | OpenGL ES 2.0 (WebGL 1) | – | Port in progress |
 
 ## Features
 
@@ -62,7 +63,7 @@ Steps:
 `publish.py` regenerates those property sheets, the single-file source `src/Bibim.cpp` and
 `include/Bibim/All.h`. Run it after adding source files or changing dependencies.
 
-## Building with CMake (Linux, MinGW-w64)
+## Building with CMake (Linux, MinGW-w64, web)
 
 The root `CMakeLists.txt` builds the engine and its unit tests on Linux, and for 64-bit Windows with
 MinGW-w64 GCC. The Visual Studio build above is separate and unchanged. Use a build directory other
@@ -88,6 +89,16 @@ ctest --test-dir build-mingw
 Only the platform-independent tests run on Windows so far. The executables link the MinGW runtime
 statically, so they need no MinGW DLLs. Building natively on Windows with MinGW-w64 (for example
 MSYS2 UCRT64) has not been tried yet.
+
+For the web, with Emscripten (emsdk 7.0.5, after `source emsdk_env.sh`). `ctest` runs the tests with Node:
+
+```
+emcmake cmake -S . -B build-web -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-web
+ctest --test-dir build-web
+```
+
+The web runs the platform-independent tests, except the ones that play audio.
 
 ## Tools
 
