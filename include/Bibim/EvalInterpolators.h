@@ -26,7 +26,10 @@ namespace Bibim
             typedef EvalTemplate<T> EvalValue;
 
         public:
-            EvalInterpolatorTemplate() { }
+            EvalInterpolatorTemplate()
+                : easingCurve(LinearCurve::Instance)
+            {
+            }
             EvalInterpolatorTemplate(EvalValue* value1, EvalValue* value2, EvalFloat* weight)
                 : value1(value1),
                   value2(value2), 
@@ -148,7 +151,7 @@ namespace Bibim
         value1 = static_cast<EvalValue*>(reader.ReadComponent());
         value2 = static_cast<EvalValue*>(reader.ReadComponent());
         weight = static_cast<EvalFloat*>(reader.ReadComponent());
-        easingCurve = static_cast<EasingCurve*>(reader.ReadComponent());
+        SetEasingCurve(static_cast<EasingCurve*>(reader.ReadComponent()));
     }
 
     template <typename T, template <typename U> class TOperator, char a, char b, char c, char d>

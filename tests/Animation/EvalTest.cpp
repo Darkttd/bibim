@@ -2,11 +2,7 @@
 // Sequence evals are tested in SequenceTest.cpp.
 //
 // Not covered here (each crashes or is undefined behavior):
-// - EvalContext::GetValue<Color> without variables dereferences null
-// - a default-constructed EvalInterpolatorTemplate has no easing curve, so Evaluate dereferences null
-//   once its values and weight are set
 // - EvalTimeflow::Stop when the timeline holds the last reference destroys the eval mid-call
-// - EvalTimeflow::Update reads lastTimestamp, which is never initialized
 //
 // Test cases state the intended behavior. A case marked doctest::should_fail
 // documents a known bug: it is expected to fail until the bug is fixed, and then
@@ -223,6 +219,18 @@ TEST_CASE("EvalSelectorTemplate evaluates the case whose range holds its conditi
     CHECK(selector->Evaluate(context) == -1.0f);
 }
 
+TEST_CASE("A default-constructed EvalInterpolatorTemplate interpolates linearly")
+{
+    EvalContext context;
+    SharedPointer<EvalFloatInterpolator> eval = new EvalFloatInterpolator();
+    CHECK(eval->GetEasingCurve() == LinearCurve::Instance);
+
+    eval->SetValue1(Float(0.0f));
+    eval->SetValue2(Float(10.0f));
+    eval->SetWeigt(Float(0.25f));
+    CHECK(eval->Evaluate(context) == 2.5f);
+}
+
 TEST_CASE("EvalCacheTemplate evaluates its source again when its update mode says so")
 {
     EvalContext context;
@@ -282,6 +290,7 @@ TEST_CASE("Eval variables read their value from the context's variables")
     EvalContext empty;
     CHECK(count->Evaluate(empty) == 0);
     CHECK(SharedPointer<EvalFloatVariable>(new EvalFloatVariable("speed"))->Evaluate(empty) == 0.0f);
+    CHECK(SharedPointer<EvalColorVariable>(new EvalColorVariable("tint"))->Evaluate(empty) == Color::TransparentBlack);
 }
 
 TEST_CASE("EvalUnitRandom repeats the same values from the same seed")
@@ -337,6 +346,17 @@ TEST_CASE("EvalTimeflow joins its timeline while started")
 
     timeflow->Stop();
     CHECK(timeline.GetItems().empty());
+}
+
+TEST_CASE("EvalTimeflow moves on its first update, at timestamp 0")
+{
+    SharedPointer<EvalTimeflow> timeflow = new EvalTimeflow();
+    timeflow->SetDuration(2.0f);
+    timeflow->Update(0.5f, 0);
+    CHECK(timeflow->GetTime() == 0.5f);
+
+    timeflow->Update(0.5f, 0);
+    CHECK(timeflow->GetTime() == 0.5f);
 }
 
 TEST_CASE("EvalTimeflow takes a new duration")

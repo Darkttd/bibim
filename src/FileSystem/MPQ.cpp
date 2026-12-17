@@ -1,5 +1,5 @@
 #include <Bibim/Config.h>
-#if (defined(BIBIM_PLATFORM_PC))
+#if (defined(BIBIM_USE_MPQ))
 
 #include <Bibim/MPQ.h>
 #include <StormLib.h>

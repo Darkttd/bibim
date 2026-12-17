@@ -3,7 +3,7 @@
 #define __BIBIM_MPQ_H__
 
 #include <Bibim/FWD.h>
-#if (defined(BIBIM_PLATFORM_PC))
+#if (defined(BIBIM_USE_MPQ))
 
 #include <Bibim/SharedObject.h>
 #include <Bibim/String.h>
