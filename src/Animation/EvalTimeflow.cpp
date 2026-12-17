@@ -17,7 +17,8 @@ namespace Bibim
           stopBehavior(PauseAtStop),
           looped(true),
           normalized(false),
-          isUpdating(false)
+          isUpdating(false),
+          lastTimestamp(-1)
     {
     }
 
