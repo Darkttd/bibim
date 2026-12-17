@@ -81,24 +81,50 @@ namespace
         return false;
     }
 
-    float LowestPlayTimeAfterLoop(TestBGM* bgm)
+    // Lowest play time over four lengths of the piece, timed by the clock
+    // from one length after the play time first reaches 'from' (after the
+    // first pass).
+    float LowestPlayTimeAfterReaching(TestBGM* bgm, float from)
     {
-        float previous = bgm->GetPlayTime();
-        int wraps = 0;
+        typedef std::chrono::steady_clock Clock;
+        const Clock::duration length = std::chrono::milliseconds(static_cast<int>(SampleLength * 1000.0f));
         int timestamp = 0;
         float lowest = 1000.0f;
+        bool reached = false;
+        Clock::time_point start;
         WaitUntil([&]()
         {
             bgm->Update(0.0f, ++timestamp);
             const float current = bgm->GetPlayTime();
-            if (current < previous)
-                wraps++;
-            if (wraps >= 1 && current < lowest)
+            const Clock::time_point now = Clock::now();
+            if (reached == false && current >= from)
+            {
+                reached = true;
+                start = now + length;
+            }
+            if (reached && now >= start && current < lowest)
                 lowest = current;
-            previous = current;
-            return wraps >= 2;
+            return reached && now >= start + length * 4;
         });
         return lowest;
+    }
+
+    // Any loop may give the low read: a slow runner may poll only a few times
+    // a loop.
+    bool PlayTimeFallsBelowAfterLoop(TestBGM* bgm, float limit)
+    {
+        float previous = bgm->GetPlayTime();
+        bool wrapped = false;
+        int timestamp = 0;
+        return WaitUntil([&]()
+        {
+            bgm->Update(0.0f, ++timestamp);
+            const float current = bgm->GetPlayTime();
+            if (current < previous)
+                wrapped = true;
+            previous = current;
+            return wrapped && current < limit;
+        });
     }
 }
 
@@ -184,7 +210,7 @@ TEST_CASE("miniaudio BGM loops the piece")
     modules.GetRoot()->AttachChild(bgm);
 
     bgm->Change(files.ogg);
-    CHECK(LowestPlayTimeAfterLoop(bgm) < SampleLength * 0.5f);
+    CHECK(PlayTimeFallsBelowAfterLoop(bgm, SampleLength * 0.5f));
     CHECK(bgm->GetPlayTime() < SampleLength);
 }
 
@@ -199,9 +225,9 @@ TEST_CASE("miniaudio BGM plays the part before the rewind time only once")
 
     const float rewindTime = SampleLength * 0.5f;
     bgm->Change(files.ogg, rewindTime);
-    const float lowest = LowestPlayTimeAfterLoop(bgm);
+    const float lowest = LowestPlayTimeAfterReaching(bgm, rewindTime);
     CHECK(lowest >= rewindTime - 0.001f);
-    CHECK(lowest < SampleLength);
+    CHECK(lowest < SampleLength * 0.9f);
 }
 
 TEST_CASE("miniaudio BGM rewinds the current piece")

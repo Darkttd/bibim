@@ -5,6 +5,13 @@
 #if (defined(WINDOWS) || defined(WIN32) || defined(WIN64))
 #    define BIBIM_PLATFORM_WINDOWS
 #    define BIBIM_USE_DIRECTX9
+#elif (defined(__EMSCRIPTEN__))
+#    define BIBIM_PLATFORM_UNIX
+#    define BIBIM_PLATFORM_WEB
+#    define BIBIM_USE_OPENGLES2
+#    define BIBIM_USE_SDL3
+#    define BIBIM_USE_MINIAUDIO
+#    define BIBIM_USE_MPQ
 #elif (defined(ANDROID))
 #    define BIBIM_PLATFORM_UNIX
 #    define BIBIM_PLATFORM_ANDROID
@@ -35,6 +42,11 @@
 #if (defined(BIBIM_PLATFORM_WINDOWS) || defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS))
 #    define BIBIM_PLATFORM_PC
 #    define BIBIM_USE_MINIAUDIO
+#    define BIBIM_USE_MPQ
+#endif
+
+#if (defined(BIBIM_PLATFORM_LINUX) || defined(BIBIM_PLATFORM_MACOS) || defined(BIBIM_PLATFORM_WEB))
+#    define BIBIM_PLATFORM_POSIX
 #endif
 
 #if (defined(DEBUG) || defined(_DEBUG))
