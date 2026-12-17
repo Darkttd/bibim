@@ -223,8 +223,6 @@ target_compile_options(freetype PRIVATE $<$<C_COMPILER_ID:GNU,Clang>:-fno-saniti
 # the same definitions: _7ZIP_ST (single-threaded LZMA) and BZ_STRICT_ANSI.
 # __SYS_ZLIB uses the bundled zlib target instead of StormLib's copy.
 set(BIBIM_STORMLIB_DIR ${BIBIM_EXTLIBS}/StormLib)
-# MPQ archives are read on PC only (BIBIM_PLATFORM_PC).
-if(NOT BIBIM_WEB)
 add_library(stormlib STATIC
     ${BIBIM_STORMLIB_DIR}/src/FileStream.cpp
     ${BIBIM_STORMLIB_DIR}/src/SBaseCommon.cpp
@@ -467,7 +465,6 @@ if(BIBIM_WINDOWS)
     # FileStream.cpp opens http:// archives with WinINet.
     target_link_libraries(stormlib PRIVATE wininet)
 endif()
-endif()
 
 add_library(miniaudio STATIC ${BIBIM_EXTLIBS}/miniaudio-custom/miniaudio-all.c)
 target_include_directories(miniaudio PUBLIC ${BIBIM_EXTLIBS}/miniaudio)
@@ -487,11 +484,8 @@ add_library(Bibim STATIC
 )
 target_link_libraries(Bibim
     PUBLIC lua
-    PRIVATE png jpeg freetype miniaudio yyjson
+    PRIVATE png jpeg freetype stormlib miniaudio yyjson
 )
-if(NOT BIBIM_WEB)
-    target_link_libraries(Bibim PRIVATE stormlib)
-endif()
 if(BIBIM_WEB)
     target_link_libraries(Bibim PRIVATE SDL3::SDL3)
     # SDL3::SDL3's link option does not reach executables through a PRIVATE link.

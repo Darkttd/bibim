@@ -288,7 +288,7 @@ namespace Bibim
 
     void StandardGame::AddArchive(const String& name, int priority)
     {
-#       if (defined(BIBIM_PLATFORM_PC))
+#       if (defined(BIBIM_USE_MPQ))
         GameAssetStorage* storage = GetAssetStorage();
         if (GameModuleNode* storageNode = GetModules()->GetRoot()->FindChildNode(storage))
         {
@@ -303,9 +303,6 @@ namespace Bibim
                 storageNode->AttachChild(map);
             }
         }
-#       else
-        (void)name;
-        (void)priority;
 #       endif
     }
 
