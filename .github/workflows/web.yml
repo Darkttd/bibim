@@ -11,8 +11,6 @@ permissions:
 
 env:
   EMSDK_VERSION: 7.0.5
-  # The SDL3 port and the system libraries Emscripten builds on first use.
-  EM_CACHE: ${{ github.workspace }}/../emscripten-cache
 
 jobs:
   build-and-test:
@@ -31,6 +29,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build
+
+      # The SDL3 port and the system libraries Emscripten builds on first use.
+      - name: Set the Emscripten cache directory
+        run: echo "EM_CACHE=$RUNNER_TEMP/emscripten-cache" >> "$GITHUB_ENV"
 
       - uses: actions/cache@v6
         with:
