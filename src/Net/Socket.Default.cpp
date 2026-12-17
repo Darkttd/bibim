@@ -15,9 +15,7 @@
 #else
 #   include <sys/socket.h>
 #   include <sys/select.h>
-#   include <asm/ioctls.h>
 #   include <arpa/inet.h>
-#   include <linux/tcp.h>
 #   include <unistd.h>
 #endif
 
@@ -142,7 +140,7 @@ namespace Bibim
     {
         struct sockaddr_in addr = {};
         addr.sin_family = AF_INET;
-        addr.sin_port = htons(static_cast<u_short>(endPoint.GetPort()));
+        addr.sin_port = htons(static_cast<ushort>(endPoint.GetPort()));
         addr.sin_addr.s_addr = endPoint.GetAddress();
         const int result = connect(handle, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr));
         if (result == 0)
