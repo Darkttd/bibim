@@ -36,10 +36,7 @@ namespace Bibim
 #   define BBMain(gameclass) \
         int main(int argc, char** argv) \
         { \
-            Bibim::GameFramework::SetCommandLine(argc, argv); \
-            gameclass g; \
-            g.Run(); \
-            return 0; \
+            return Bibim::GameFramework::Main(argc, argv, []() -> Bibim::GameFramework* { return new gameclass(); }); \
         }
 #endif
 
