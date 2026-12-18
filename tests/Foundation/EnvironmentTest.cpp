@@ -1,47 +1,129 @@
-// Tests for Environment on Linux and macOS. Environment reads the process environment
-// once, at static initialization, so these cases run only from the
-// Environment* CTest entries in tests/CMakeLists.txt, which set the variables
-// and pass the expected results in BIBIM_EXPECTED_LOCALE and
-// BIBIM_EXPECTED_APPDATA.
+// Tests for Environment. Linux and macOS read the process environment once, at
+// static initialization, so there these cases run only from the Environment*
+// CTest entries in tests/CMakeLists.txt, which set the variables and pass the
+// expected results in BIBIM_EXPECTED_LOCALE and BIBIM_EXPECTED_APPDATA.
+// Windows asks the system, and the cases compare with what other calls report.
 #include <Bibim/Config.h>
 #include <Bibim/Environment.h>
 #include <doctest.h>
 #include <cstdlib>
 #include <string>
-#include <sys/stat.h>
-#include <unistd.h>
+#if defined(BIBIM_PLATFORM_WINDOWS)
+#   include <direct.h>
+#   include <windows.h>
+#else
+#   include <sys/stat.h>
+#   include <unistd.h>
+#endif
 
 using namespace Bibim;
 
 namespace
 {
-    std::string GetExpected(const char* name)
+    std::string ReadVariable(const char* name)
     {
         const char* value = std::getenv(name);
-        REQUIRE_MESSAGE(value != nullptr, name << " is not set; run this case through ctest");
+        REQUIRE_MESSAGE(value != nullptr, name << " is not set");
         return value;
     }
+
+#if defined(BIBIM_PLATFORM_WINDOWS)
+    std::string WithSlashes(std::string path)
+    {
+        for (char& c : path)
+        {
+            if (c == '\\')
+                c = '/';
+        }
+        return path;
+    }
+
+    std::string GetExpectedLocale()
+    {
+        wchar_t name[LOCALE_NAME_MAX_LENGTH];
+        REQUIRE(::GetUserDefaultLocaleName(name, LOCALE_NAME_MAX_LENGTH) > 0);
+        if (std::wstring(name) == L"ko-KR")
+            return "ko-KR";
+        if (std::wstring(name) == L"ja-JP")
+            return "ja-JP";
+        return "en-US";
+    }
+
+    std::string GetExpectedAppData()
+    {
+        return WithSlashes(ReadVariable("APPDATA"));
+    }
+
+    // Environment converts the wide path to UTF-8, not to the ANSI code page.
+    std::string GetExpectedWorkingDirectory()
+    {
+        wchar_t* current = _wgetcwd(nullptr, 0);
+        REQUIRE(current != nullptr);
+        const int length = ::WideCharToMultiByte(CP_UTF8, 0, current, -1, nullptr, 0, nullptr, nullptr);
+        std::string path(length, '\0');
+        ::WideCharToMultiByte(CP_UTF8, 0, current, -1, &path[0], length, nullptr, nullptr);
+        path.resize(length - 1);
+        std::free(current);
+        return WithSlashes(path);
+    }
+
+    bool IsDirectory(const std::string& path)
+    {
+        const DWORD attributes = ::GetFileAttributesA(path.c_str());
+        return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    }
+
+    void RemoveAppDirectory(const std::string& path)
+    {
+        ::RemoveDirectoryA(path.c_str());
+    }
+#else
+    std::string GetExpectedLocale()
+    {
+        return ReadVariable("BIBIM_EXPECTED_LOCALE");
+    }
+
+    std::string GetExpectedAppData()
+    {
+        return ReadVariable("BIBIM_EXPECTED_APPDATA");
+    }
+
+    std::string GetExpectedWorkingDirectory()
+    {
+        char* current = getcwd(nullptr, 0);
+        REQUIRE(current != nullptr);
+        const std::string path = current;
+        std::free(current);
+        return path;
+    }
+
+    bool IsDirectory(const std::string& path)
+    {
+        struct stat status;
+        return stat(path.c_str(), &status) == 0 && S_ISDIR(status.st_mode);
+    }
+
+    // The CTest entries put it under the build directory.
+    void RemoveAppDirectory(const std::string&)
+    {
+    }
+#endif
 }
 
-TEST_CASE("Environment maps the locale variables to a locale name")
+TEST_CASE("Environment maps the user's locale to a locale name")
 {
-    CHECK(std::string(Environment::GetLocaleName().CStr()) == GetExpected("BIBIM_EXPECTED_LOCALE"));
+    CHECK(std::string(Environment::GetLocaleName().CStr()) == GetExpectedLocale());
 }
 
 TEST_CASE("Environment uses the current directory as the working directory")
 {
-    char* current = getcwd(nullptr, 0);
-    REQUIRE(current != nullptr);
-    CHECK(std::string(Environment::GetWorkingDirectory().CStr()) == current);
-    std::free(current);
+    CHECK(std::string(Environment::GetWorkingDirectory().CStr()) == GetExpectedWorkingDirectory());
 }
 
 TEST_CASE("Environment::GetAppDataPath creates the app directory under the data directory")
 {
-    const std::string expected = GetExpected("BIBIM_EXPECTED_APPDATA") + "/BibimTests";
+    const std::string expected = GetExpectedAppData() + "/BibimTests";
     CHECK(std::string(Environment::GetAppDataPath("BibimTests", "save").CStr()) == expected + "/save");
-
-    struct stat status;
-    CHECK(stat(expected.c_str(), &status) == 0);
-    CHECK(S_ISDIR(status.st_mode));
+    CHECK(IsDirectory(expected));
+    RemoveAppDirectory(expected);
 }
