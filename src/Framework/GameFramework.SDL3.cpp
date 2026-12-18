@@ -210,34 +210,6 @@ namespace Bibim
         return true;
     }
 
-    void GameFramework::Run()
-    {
-        if (Begin() == false)
-            return;
-
-        for (;;)
-        {
-            SDL_Event event;
-            while (SDL_PollEvent(&event))
-            {
-                if (HandleEvent(event) == false)
-                {
-                    Finalize();
-                    return;
-                }
-            }
-
-            // SDL_PollEvent leaves events pushed while polling (the quit event
-            // from Exit) for the next call; quit before drawing another frame,
-            // as the Windows loop does.
-            if (SDL_HasEvent(SDL_EVENT_QUIT))
-                continue;
-
-            StepFrame();
-            SDL_Delay(1);
-        }
-    }
-
     // Mirrors SDL_main.h's SDL_MAIN_USE_CALLBACKS code; Startup.h cannot
     // include it, as every file that includes Startup.h would define main.
     struct GameFrameworkCallbacks
