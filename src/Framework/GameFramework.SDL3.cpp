@@ -5,6 +5,8 @@
 #include <Bibim/GameWindow.h>
 #include <Bibim/Log.h>
 #include <SDL3/SDL.h>
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL_main.h>
 
 namespace Bibim
 {
@@ -149,75 +151,116 @@ namespace Bibim
         GameFrameworkBase::Construct(width, height, CommandLine());
     }
 
-    void GameFramework::Run()
+    bool GameFramework::Begin()
     {
         if (videoInitialized == false)
-            return;
+            return false;
 
         Initialize();
         PostInitialize();
+        return true;
+    }
 
-        for (;;)
+    bool GameFramework::HandleEvent(const SDL_Event& event)
+    {
+        switch (event.type)
         {
-            SDL_Event event;
-            while (SDL_PollEvent(&event))
-            {
-                switch (event.type)
+            case SDL_EVENT_QUIT:
+                return false;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                Exit();
+                break;
+            case SDL_EVENT_DROP_FILE:
+                GetWindow()->RaiseDropFileEvent(event.drop.data);
+                break;
+            case SDL_EVENT_WINDOW_RESIZED:
+                GetWindow()->UpdateSize();
+                break;
+            case SDL_EVENT_MOUSE_MOTION:
+                GetWindow()->RaiseMouseMoveEvent(static_cast<int>(event.motion.x),
+                                                 static_cast<int>(event.motion.y));
+                break;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+                RaiseMouseButtonEvent(GetWindow(), event.button);
+                break;
+            case SDL_EVENT_MOUSE_WHEEL:
+                // Whole notches, like WHEEL_DELTA units on Windows.
+                if (event.wheel.integer_y != 0)
+                    GetWindow()->RaiseMouseWheelEvent(event.wheel.integer_y);
+                break;
+            case SDL_EVENT_KEY_DOWN:
+                // Auto-repeat is skipped, as WM_KEYDOWN with the
+                // previous-state bit set is on Windows.
+                if (event.key.repeat == false)
                 {
-                    case SDL_EVENT_QUIT:
-                        Finalize();
-                        return;
-                    case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
-                        Exit();
-                        break;
-                    case SDL_EVENT_DROP_FILE:
-                        GetWindow()->RaiseDropFileEvent(event.drop.data);
-                        break;
-                    case SDL_EVENT_WINDOW_RESIZED:
-                        GetWindow()->UpdateSize();
-                        break;
-                    case SDL_EVENT_MOUSE_MOTION:
-                        GetWindow()->RaiseMouseMoveEvent(static_cast<int>(event.motion.x),
-                                                         static_cast<int>(event.motion.y));
-                        break;
-                    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-                    case SDL_EVENT_MOUSE_BUTTON_UP:
-                        RaiseMouseButtonEvent(GetWindow(), event.button);
-                        break;
-                    case SDL_EVENT_MOUSE_WHEEL:
-                        // Whole notches, like WHEEL_DELTA units on Windows.
-                        if (event.wheel.integer_y != 0)
-                            GetWindow()->RaiseMouseWheelEvent(event.wheel.integer_y);
-                        break;
-                    case SDL_EVENT_KEY_DOWN:
-                        // Auto-repeat is skipped, as WM_KEYDOWN with the
-                        // previous-state bit set is on Windows.
-                        if (event.key.repeat == false)
-                        {
-                            const Key::Code code = ToKeyCode(event.key.key);
-                            if (code != Key::None)
-                                GetWindow()->RaiseKeyDownEvent(code);
-                        }
-                        break;
-                    case SDL_EVENT_KEY_UP:
-                        {
-                            const Key::Code code = ToKeyCode(event.key.key);
-                            if (code != Key::None)
-                                GetWindow()->RaiseKeyUpEvent(code);
-                        }
-                        break;
+                    const Key::Code code = ToKeyCode(event.key.key);
+                    if (code != Key::None)
+                        GetWindow()->RaiseKeyDownEvent(code);
                 }
-            }
-
-            // SDL_PollEvent leaves events pushed while polling (the quit event
-            // from Exit) for the next call; quit before drawing another frame,
-            // as the Windows loop does.
-            if (SDL_HasEvent(SDL_EVENT_QUIT))
-                continue;
-
-            StepFrame();
-            SDL_Delay(1);
+                break;
+            case SDL_EVENT_KEY_UP:
+                {
+                    const Key::Code code = ToKeyCode(event.key.key);
+                    if (code != Key::None)
+                        GetWindow()->RaiseKeyUpEvent(code);
+                }
+                break;
         }
+        return true;
+    }
+
+    // Mirrors SDL_main.h's SDL_MAIN_USE_CALLBACKS code; Startup.h cannot
+    // include it, as every file that includes Startup.h would define main.
+    struct GameFrameworkCallbacks
+    {
+        static GameFramework* (*create)();
+
+        static int SDLCALL Main(int argc, char* argv[])
+        {
+            return SDL_EnterAppMainCallbacks(argc, argv, &Init, &Iterate, &Event, &Quit);
+        }
+
+        static SDL_AppResult SDLCALL Init(void** appstate, int /*argc*/, char* /*argv*/[])
+        {
+            GameFramework* game = create();
+            *appstate = game;
+            return game->Begin() ? SDL_APP_CONTINUE : SDL_APP_FAILURE;
+        }
+
+        static SDL_AppResult SDLCALL Iterate(void* appstate)
+        {
+            static_cast<GameFramework*>(appstate)->StepFrame();
+#           if (!defined(BIBIM_PLATFORM_WEB))
+                // The browser paces the callbacks; on desktop they would spin.
+                SDL_Delay(1);
+#           endif
+            return SDL_APP_CONTINUE;
+        }
+
+        static SDL_AppResult SDLCALL Event(void* appstate, SDL_Event* event)
+        {
+            GameFramework* game = static_cast<GameFramework*>(appstate);
+            if (game->HandleEvent(*event))
+                return SDL_APP_CONTINUE;
+
+            game->Finalize();
+            return SDL_APP_SUCCESS;
+        }
+
+        static void SDLCALL Quit(void* appstate, SDL_AppResult /*result*/)
+        {
+            delete static_cast<GameFramework*>(appstate);
+        }
+    };
+
+    GameFramework* (*GameFrameworkCallbacks::create)() = nullptr;
+
+    int GameFramework::Main(int argc, char** argv, GameFramework* (*create)())
+    {
+        SetCommandLine(argc, argv);
+        GameFrameworkCallbacks::create = create;
+        return SDL_RunApp(argc, argv, &GameFrameworkCallbacks::Main, nullptr);
     }
 }
 

@@ -1,9 +1,6 @@
 // Tests for the evals: constants, operators, interpolators, caches, variables, EvalUnitRandom and EvalTimeflow.
 // Sequence evals are tested in SequenceTest.cpp.
 //
-// Not covered here (each crashes or is undefined behavior):
-// - EvalTimeflow::Stop when the timeline holds the last reference destroys the eval mid-call
-//
 // Test cases state the intended behavior. A case marked doctest::should_fail
 // documents a known bug: it is expected to fail until the bug is fixed, and then
 // the marker must be removed (doctest reports a should_fail case that passes).
@@ -346,6 +343,23 @@ TEST_CASE("EvalTimeflow joins its timeline while started")
 
     timeflow->Stop();
     CHECK(timeline.GetItems().empty());
+}
+
+TEST_CASE("EvalTimeflow stops and moves between timelines while a timeline holds the last reference")
+{
+    Timeline first;
+    Timeline second;
+    EvalTimeflow* timeflow = new EvalTimeflow();
+    timeflow->SetStopBehavior(EvalTimeflow::ResetAtStop);
+    timeflow->SetTimeline(&first);
+    timeflow->Start();
+
+    timeflow->SetTimeline(&second);
+    CHECK(first.GetItems().empty());
+    CHECK(second.Contains(timeflow));
+
+    timeflow->Stop();
+    CHECK(second.GetItems().empty());
 }
 
 TEST_CASE("EvalTimeflow moves on its first update, at timestamp 0")

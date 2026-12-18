@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 #include <doctest.h>
 #include <functional>
+#include <memory>
 #include <vector>
 #include "Platform/OffscreenVideo.h"
 
@@ -25,11 +26,20 @@ namespace
             std::function<void (TestGame&, int)> onDraw;
             int frames;
 
+            // Runs in ~TestGame, before the window is deleted.
+            std::function<void (TestGame&)> onDelete;
+
             TestGame()
                 : GameFramework(64, 48),
                   frames(0)
             {
                 SetFixedTimeStep(false);
+            }
+
+            virtual ~TestGame()
+            {
+                if (onDelete)
+                    onDelete(*this);
             }
 
         protected:
@@ -54,6 +64,23 @@ namespace
             }
     };
 
+    // Main takes a captureless function; RunGame passes the case's set-up through this.
+    std::function<void (TestGame&)> setUpGame;
+
+    // Runs a TestGame the way BBMain does.
+    void RunGame(const std::function<void (TestGame&)>& setUp)
+    {
+        setUpGame = setUp;
+        const int result = GameFramework::Main(0, nullptr, []() -> GameFramework*
+        {
+            TestGame* game = new TestGame();
+            setUpGame(*game);
+            return game;
+        });
+        setUpGame = nullptr;
+        CHECK(result == 0);
+    }
+
     void PushWindowEvent(TestGame& game, SDL_EventType type, char* data = nullptr)
     {
         SDL_Window* window = static_cast<SDL_Window*>(game.GetWindow()->GetHandle());
@@ -66,57 +93,77 @@ namespace
         }
         else
             event.window.windowID = SDL_GetWindowID(window);
-        REQUIRE(SDL_PushEvent(&event));
+        CHECK(SDL_PushEvent(&event));
     }
 }
 
-TEST_CASE("GameFramework::Run returns after the game calls Exit")
+TEST_CASE("GameFramework::Main returns after the game calls Exit")
 {
     OffscreenVideo video;
-    TestGame game;
-    game.onDraw = [](TestGame& g, int frame)
+    int frames = 0;
+    bool windowClosed = false;
+    RunGame([&](TestGame& game)
     {
-        if (frame == 3)
-            g.Exit();
-    };
+        game.onDraw = [](TestGame& g, int frame)
+        {
+            if (frame == 3)
+                g.Exit();
+        };
+        game.onDelete = [&](TestGame& g)
+        {
+            frames = g.frames;
+            windowClosed = g.GetWindow()->GetHandle() == nullptr;
+        };
+    });
 
-    game.Run();
-    CHECK(game.frames == 3);
-    CHECK(game.GetWindow()->GetHandle() == nullptr);
+    CHECK(frames == 3);
+    CHECK(windowClosed);
 }
 
-TEST_CASE("GameFramework::Run returns when the window is asked to close")
+TEST_CASE("GameFramework::Main returns when the window is asked to close")
 {
     OffscreenVideo video;
-    TestGame game;
-    game.onDraw = [](TestGame& g, int frame)
+    int frames = 0;
+    bool windowClosed = false;
+    RunGame([&](TestGame& game)
     {
-        if (frame == 1)
-            PushWindowEvent(g, SDL_EVENT_WINDOW_CLOSE_REQUESTED);
-    };
+        game.onDraw = [](TestGame& g, int frame)
+        {
+            if (frame == 1)
+                PushWindowEvent(g, SDL_EVENT_WINDOW_CLOSE_REQUESTED);
+        };
+        game.onDelete = [&](TestGame& g)
+        {
+            frames = g.frames;
+            windowClosed = g.GetWindow()->GetHandle() == nullptr;
+        };
+    });
 
-    game.Run();
-    CHECK(game.frames == 1);
-    CHECK(game.GetWindow()->GetHandle() == nullptr);
+    CHECK(frames == 1);
+    CHECK(windowClosed);
 }
 
-TEST_CASE("GameFramework::Run passes dropped files to the window")
+TEST_CASE("GameFramework::Main passes dropped files to the window")
 {
     OffscreenVideo video;
-    TestGame game;
     DropRecorder recorder;
-    game.GetWindow()->AddDropFileEventListener(&recorder);
     static char filename[] = "/path/to/dropped file.txt";
-    game.onDraw = [](TestGame& g, int frame)
+    RunGame([&](TestGame& game)
     {
-        if (frame == 1)
-            PushWindowEvent(g, SDL_EVENT_DROP_FILE, filename);
-        else if (frame == 2)
-            g.Exit();
-    };
+        game.GetWindow()->AddDropFileEventListener(&recorder);
+        game.onDraw = [](TestGame& g, int frame)
+        {
+            if (frame == 1)
+                PushWindowEvent(g, SDL_EVENT_DROP_FILE, filename);
+            else if (frame == 2)
+                g.Exit();
+        };
+        game.onDelete = [&](TestGame& g)
+        {
+            g.GetWindow()->RemoveDropFileEventListener(&recorder);
+        };
+    });
 
-    game.Run();
-    game.GetWindow()->RemoveDropFileEventListener(&recorder);
     CHECK(recorder.filename == filename);
 }
 
@@ -129,7 +176,7 @@ namespace
         event.motion.windowID = SDL_GetWindowID(static_cast<SDL_Window*>(game.GetWindow()->GetHandle()));
         event.motion.x = x;
         event.motion.y = y;
-        REQUIRE(SDL_PushEvent(&event));
+        CHECK(SDL_PushEvent(&event));
     }
 
     void PushMouseButton(TestGame& game, Uint8 button, bool down, float x, float y)
@@ -141,7 +188,7 @@ namespace
         event.button.down = down;
         event.button.x = x;
         event.button.y = y;
-        REQUIRE(SDL_PushEvent(&event));
+        CHECK(SDL_PushEvent(&event));
     }
 
     void PushMouseWheel(TestGame& game, float y, Sint32 integerY)
@@ -151,35 +198,40 @@ namespace
         event.wheel.windowID = SDL_GetWindowID(static_cast<SDL_Window*>(game.GetWindow()->GetHandle()));
         event.wheel.y = y;
         event.wheel.integer_y = integerY;
-        REQUIRE(SDL_PushEvent(&event));
+        CHECK(SDL_PushEvent(&event));
     }
 
     // Pushes the events of one frame and records the device state seen in the next.
     template <typename Device, typename State>
-    void RunInputFrames(TestGame& game, Device& device,
-                        const std::vector<std::function<void (TestGame&)>>& frames,
+    void RunInputFrames(const std::vector<std::function<void (TestGame&)>>& frames,
                         std::vector<State>& states)
     {
-        game.onDraw = [&](TestGame& g, int frame)
+        std::unique_ptr<Device> device;
+        RunGame([&](TestGame& game)
         {
-            if (frame > 1)
-                states.push_back(device.GetState());
-            if (frame <= static_cast<int>(frames.size()))
-                frames[frame - 1](g);
-            else
-                g.Exit();
-        };
-        game.Run();
+            device.reset(new Device(game.GetWindow()));
+            game.onDraw = [&](TestGame& g, int frame)
+            {
+                if (frame > 1)
+                    states.push_back(device->GetState());
+                if (frame <= static_cast<int>(frames.size()))
+                    frames[frame - 1](g);
+                else
+                    g.Exit();
+            };
+            game.onDelete = [&](TestGame&)
+            {
+                device.reset();
+            };
+        });
     }
 }
 
-TEST_CASE("GameFramework::Run passes mouse motion to the window")
+TEST_CASE("GameFramework::Main passes mouse motion to the window")
 {
     OffscreenVideo video;
-    TestGame game;
-    Mouse mouse(game.GetWindow());
     std::vector<MouseState> states;
-    RunInputFrames(game, mouse, {
+    RunInputFrames<Mouse>({
         [](TestGame& g) { PushMouseMotion(g, 12.75f, 34.25f); },
     }, states);
 
@@ -188,13 +240,11 @@ TEST_CASE("GameFramework::Run passes mouse motion to the window")
     CHECK_FALSE(states[0].IsLeftButtonPressed);
 }
 
-TEST_CASE("GameFramework::Run passes the left, middle and right buttons to the window")
+TEST_CASE("GameFramework::Main passes the left, middle and right buttons to the window")
 {
     OffscreenVideo video;
-    TestGame game;
-    Mouse mouse(game.GetWindow());
     std::vector<MouseState> states;
-    RunInputFrames(game, mouse, {
+    RunInputFrames<Mouse>({
         [](TestGame& g) { PushMouseButton(g, SDL_BUTTON_LEFT, true, 1.0f, 2.0f); },
         [](TestGame& g) { PushMouseButton(g, SDL_BUTTON_MIDDLE, true, 3.0f, 4.0f); },
         [](TestGame& g) { PushMouseButton(g, SDL_BUTTON_RIGHT, true, 5.0f, 6.0f); },
@@ -212,13 +262,11 @@ TEST_CASE("GameFramework::Run passes the left, middle and right buttons to the w
     CHECK(states[5] == MouseState(Point2(11, 12), 0, false, false, false, true));
 }
 
-TEST_CASE("GameFramework::Run ignores the side buttons")
+TEST_CASE("GameFramework::Main ignores the side buttons")
 {
     OffscreenVideo video;
-    TestGame game;
-    Mouse mouse(game.GetWindow());
     std::vector<MouseState> states;
-    RunInputFrames(game, mouse, {
+    RunInputFrames<Mouse>({
         [](TestGame& g) { PushMouseButton(g, SDL_BUTTON_X1, true, 1.0f, 2.0f); },
     }, states);
 
@@ -229,13 +277,11 @@ TEST_CASE("GameFramework::Run ignores the side buttons")
     CHECK_FALSE(states[0].IsMiddleButtonPressed);
 }
 
-TEST_CASE("GameFramework::Run adds whole wheel notches to the mouse")
+TEST_CASE("GameFramework::Main adds whole wheel notches to the mouse")
 {
     OffscreenVideo video;
-    TestGame game;
-    Mouse mouse(game.GetWindow());
     std::vector<MouseState> states;
-    RunInputFrames(game, mouse, {
+    RunInputFrames<Mouse>({
         [](TestGame& g) { PushMouseWheel(g, 1.0f, 1); },
         [](TestGame& g) { PushMouseWheel(g, -2.0f, -2); },
         // A fraction of a notch from a smooth-scrolling device.
@@ -258,7 +304,7 @@ namespace
         event.key.key = key;
         event.key.down = down;
         event.key.repeat = repeat;
-        REQUIRE(SDL_PushEvent(&event));
+        CHECK(SDL_PushEvent(&event));
     }
 
     int CountPressedKeys(const KeyboardState& state)
@@ -273,13 +319,11 @@ namespace
     }
 }
 
-TEST_CASE("GameFramework::Run passes key presses and releases to the window")
+TEST_CASE("GameFramework::Main passes key presses and releases to the window")
 {
     OffscreenVideo video;
-    TestGame game;
-    Keyboard keyboard(game.GetWindow());
     std::vector<KeyboardState> states;
-    RunInputFrames(game, keyboard, {
+    RunInputFrames<Keyboard>({
         [](TestGame& g) { PushKey(g, SDLK_A, true); },
         [](TestGame& g) { PushKey(g, SDLK_LSHIFT, true); },
         [](TestGame& g) { PushKey(g, SDLK_A, false); },
@@ -297,13 +341,11 @@ TEST_CASE("GameFramework::Run passes key presses and releases to the window")
     CHECK_FALSE(states[3].IsPressed());
 }
 
-TEST_CASE("GameFramework::Run skips auto-repeated key presses")
+TEST_CASE("GameFramework::Main skips auto-repeated key presses")
 {
     OffscreenVideo video;
-    TestGame game;
-    Keyboard keyboard(game.GetWindow());
     std::vector<KeyboardState> states;
-    RunInputFrames(game, keyboard, {
+    RunInputFrames<Keyboard>({
         [](TestGame& g) { PushKey(g, SDLK_A, true); },
         // A repeat that SDL delivers after the release.
         [](TestGame& g) { PushKey(g, SDLK_A, false); PushKey(g, SDLK_A, true, true); },
@@ -314,7 +356,7 @@ TEST_CASE("GameFramework::Run skips auto-repeated key presses")
     CHECK_FALSE(states[1].IsPressed());
 }
 
-TEST_CASE("GameFramework::Run maps SDL keycodes to Windows virtual-key codes")
+TEST_CASE("GameFramework::Main maps SDL keycodes to Windows virtual-key codes")
 {
     struct Mapping
     {
@@ -344,8 +386,6 @@ TEST_CASE("GameFramework::Run maps SDL keycodes to Windows virtual-key codes")
     static const int count = static_cast<int>(sizeof(mappings) / sizeof(mappings[0]));
 
     OffscreenVideo video;
-    TestGame game;
-    Keyboard keyboard(game.GetWindow());
     std::vector<KeyboardState> states;
     // Each frame releases the previous key and presses the next one.
     std::vector<std::function<void (TestGame&)>> frames;
@@ -359,7 +399,7 @@ TEST_CASE("GameFramework::Run maps SDL keycodes to Windows virtual-key codes")
                 PushKey(g, mappings[i].key, true);
         });
     }
-    RunInputFrames(game, keyboard, frames, states);
+    RunInputFrames<Keyboard>(frames, states);
 
     REQUIRE(states.size() == static_cast<size_t>(count + 1));
     for (int i = 0; i < count; i++)
@@ -371,13 +411,11 @@ TEST_CASE("GameFramework::Run maps SDL keycodes to Windows virtual-key codes")
     CHECK_FALSE(states[count].IsPressed());
 }
 
-TEST_CASE("GameFramework::Run maps both left and right modifiers and both Enter keys to one code")
+TEST_CASE("GameFramework::Main maps both left and right modifiers and both Enter keys to one code")
 {
     OffscreenVideo video;
-    TestGame game;
-    Keyboard keyboard(game.GetWindow());
     std::vector<KeyboardState> states;
-    RunInputFrames(game, keyboard, {
+    RunInputFrames<Keyboard>({
         [](TestGame& g) { PushKey(g, SDLK_RSHIFT, true); PushKey(g, SDLK_RCTRL, true);
                           PushKey(g, SDLK_RALT, true); PushKey(g, SDLK_KP_ENTER, true); },
     }, states);
@@ -390,13 +428,11 @@ TEST_CASE("GameFramework::Run maps both left and right modifiers and both Enter 
     CHECK(CountPressedKeys(states[0]) == 4);
 }
 
-TEST_CASE("GameFramework::Run ignores keys without a virtual-key code")
+TEST_CASE("GameFramework::Main ignores keys without a virtual-key code")
 {
     OffscreenVideo video;
-    TestGame game;
-    Keyboard keyboard(game.GetWindow());
     std::vector<KeyboardState> states;
-    RunInputFrames(game, keyboard, {
+    RunInputFrames<Keyboard>({
         [](TestGame& g) { PushKey(g, SDLK_UNKNOWN, true); PushKey(g, SDLK_MODE, true); PushKey(g, SDLK_A, true); },
     }, states);
 
@@ -424,26 +460,30 @@ namespace
     };
 }
 
-TEST_CASE("GameFramework::Run passes window resizes made outside the engine to the window")
+TEST_CASE("GameFramework::Main passes window resizes made outside the engine to the window")
 {
     OffscreenVideo video;
-    TestGame game;
     ResizeRecorder recorder;
-    game.GetWindow()->AddResizeEventListener(&recorder);
     Point2 sizeSeen;
-    game.onDraw = [&](TestGame& g, int frame)
+    RunGame([&](TestGame& game)
     {
-        if (frame == 1)
-            SDL_SetWindowSize(static_cast<SDL_Window*>(g.GetWindow()->GetHandle()), 100, 70);
-        else if (frame == 2)
+        game.GetWindow()->AddResizeEventListener(&recorder);
+        game.onDraw = [&](TestGame& g, int frame)
         {
-            sizeSeen = g.GetWindow()->GetSize();
-            g.Exit();
-        }
-    };
+            if (frame == 1)
+                SDL_SetWindowSize(static_cast<SDL_Window*>(g.GetWindow()->GetHandle()), 100, 70);
+            else if (frame == 2)
+            {
+                sizeSeen = g.GetWindow()->GetSize();
+                g.Exit();
+            }
+        };
+        game.onDelete = [&](TestGame& g)
+        {
+            g.GetWindow()->RemoveResizeEventListener(&recorder);
+        };
+    });
 
-    game.Run();
-    game.GetWindow()->RemoveResizeEventListener(&recorder);
     CHECK(sizeSeen == Point2(100, 70));
     CHECK(recorder.count == 1);
 }
