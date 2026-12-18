@@ -98,6 +98,16 @@ ctest --test-dir build-mingw
 아직은 플랫폼과 무관한 테스트만 Windows에서 실행합니다. 실행 파일은 MinGW 런타임을 정적으로 링크하므로
 MinGW DLL이 필요 없습니다.
 
+`CMakePresets.json`(CMake 3.21 이상)에 같은 빌드가 들어 있습니다. 호스트(Linux, macOS, MSYS2 UCRT64)용
+`debug`와 `release`, Linux에서 크로스 컴파일하는 `mingw-debug`와 `mingw-release`, Emscripten(`source emsdk_env.sh`
+뒤)용 `web-debug`와 `web-release`입니다. 각각 `build-<프리셋>` 폴더에 빌드합니다.
+
+```
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
 ## 도구
 
 미리 빌드된 도구는 `bin/`에, 소스는 `tools/`(`tools/Bibim.Toolkit.sln`)에 있습니다.

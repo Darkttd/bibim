@@ -2,6 +2,8 @@
 .vs/
 build/**/obj/
 build/**/*.user
+# CMake build directories
+build-*/
 lib/**/*.pdb
 lib/**/*.lib
 tools/**/obj
