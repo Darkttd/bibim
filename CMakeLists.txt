@@ -464,6 +464,11 @@ target_link_libraries(stormlib PRIVATE zlib)
 if(BIBIM_WINDOWS)
     # FileStream.cpp opens http:// archives with WinINet.
     target_link_libraries(stormlib PRIVATE wininet)
+    # libtommath takes __x86_64__ to mean a 64-bit unsigned long, which Windows
+    # lacks; without it libtommath uses 28-bit digits, as MSVC x64 does.
+    get_target_property(BIBIM_TOMMATH_SOURCES stormlib SOURCES)
+    list(FILTER BIBIM_TOMMATH_SOURCES INCLUDE REGEX "/libtommath/|/ltm_desc\\.c$")
+    set_source_files_properties(${BIBIM_TOMMATH_SOURCES} PROPERTIES COMPILE_OPTIONS -U__x86_64__)
 endif()
 
 add_library(miniaudio STATIC ${BIBIM_EXTLIBS}/miniaudio-custom/miniaudio-all.c)
