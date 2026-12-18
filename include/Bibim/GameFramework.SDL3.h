@@ -17,8 +17,6 @@ namespace Bibim
         public:
             virtual ~GameFramework();
 
-            void Run();
-
             // BBMain passes main's arguments here before the game is created.
             static void SetCommandLine(int argc, const char* const* argv);
 
