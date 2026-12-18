@@ -95,8 +95,10 @@ cmake --build build-mingw
 ctest --test-dir build-mingw
 ```
 
-아직은 플랫폼과 무관한 테스트만 Windows에서 실행합니다. 실행 파일은 MinGW 런타임을 정적으로 링크하므로
-MinGW DLL이 필요 없습니다.
+`GameTests` 항목은 Direct3D 9로 그리는 게임을 실행하므로 데스크톱이 필요합니다(화면이 없는 Linux에서
+Wine으로 돌릴 때는 `ctest`를 `xvfb-run`으로 실행). Windows에 SSH로 접속한 경우처럼 데스크톱이 없는 곳에서는
+`ctest -LE display`로 건너뜁니다. 실행 파일은 MinGW
+런타임을 정적으로 링크하므로 MinGW DLL이 필요 없습니다.
 
 `CMakePresets.json`(CMake 3.21 이상)에 같은 빌드가 들어 있습니다. 호스트(Linux, macOS, MSYS2 UCRT64)용
 `debug`와 `release`, Linux에서 크로스 컴파일하는 `mingw-debug`와 `mingw-release`, Emscripten(`source emsdk_env.sh`

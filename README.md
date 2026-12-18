@@ -96,8 +96,10 @@ cmake --build build-mingw
 ctest --test-dir build-mingw
 ```
 
-Only the platform-independent tests run on Windows so far. The executables link the MinGW runtime
-statically, so they need no MinGW DLLs.
+The `GameTests` entry runs games that draw with Direct3D 9, so it needs a desktop (for Wine on a Linux
+machine with no display, run `ctest` under `xvfb-run`). Where there is none, as over SSH on Windows, skip it
+with `ctest -LE display`. The executables
+link the MinGW runtime statically, so they need no MinGW DLLs.
 
 For the web, with Emscripten (emsdk 7.0.5, after `source emsdk_env.sh`). `ctest` runs the tests with Node:
 

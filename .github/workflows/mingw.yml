@@ -24,11 +24,13 @@ jobs:
           submodules: true
 
       # g++-mingw-w64-x86-64: the cross compiler, with the d3d9/d3dx9 headers and
-      # import libraries. wine: runs the Windows test executable.
+      # import libraries. wine: runs the Windows test executable. xvfb and Mesa:
+      # a display and OpenGL for Wine's Direct3D 9 in the GameTests entry.
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build g++-mingw-w64-x86-64 wine
+          sudo apt-get install -y --no-install-recommends ninja-build g++-mingw-w64-x86-64 wine \
+            xvfb libgl1 libgl1-mesa-dri
 
       - name: Configure
         run: >
@@ -43,4 +45,4 @@ jobs:
         env:
           WINEPREFIX: ${{ runner.temp }}/wine
           WINEDEBUG: -all
-        run: ctest --test-dir build-mingw --output-on-failure
+        run: xvfb-run -a -s "-screen 0 1024x768x24" ctest --test-dir build-mingw --output-on-failure
