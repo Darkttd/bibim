@@ -4,12 +4,8 @@
 #include <Bibim/Font.h>
 #include <Bibim/FontCache.h>
 #include <vector>
-#pragma warning(push)
-// FreeType 2.5.2's MSVC inline assembly uses register, which C++17 removed.
-#pragma warning(disable:5033)
 #include <ft2build.h>
 #include FT_FREETYPE_H
-#pragma warning(pop)
 
 namespace Bibim
 {

@@ -10,15 +10,11 @@
 #include <Bibim/Numerics.h>
 #include <Bibim/Glyph.h>
 #include <Bibim/GlyphTable.h>
-#pragma warning(push)
-// FreeType 2.5.2's MSVC inline assembly uses register, which C++17 removed.
-#pragma warning(disable:5033)
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_STROKER_H
 #include FT_BITMAP_H
 #include FT_SYSTEM_H
-#pragma warning(pop)
 
 namespace Bibim
 {
