@@ -86,9 +86,18 @@ cmake --build build-mingw
 ctest --test-dir build-mingw
 ```
 
+On Windows, build natively with MSYS2. Install the tools from an MSYS2 UCRT64 shell, then run the same
+commands there without the toolchain file. `ctest` runs the tests directly:
+
+```
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+cmake -S . -B build-mingw -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-mingw
+ctest --test-dir build-mingw
+```
+
 Only the platform-independent tests run on Windows so far. The executables link the MinGW runtime
-statically, so they need no MinGW DLLs. Building natively on Windows with MinGW-w64 (for example
-MSYS2 UCRT64) has not been tried yet.
+statically, so they need no MinGW DLLs.
 
 For the web, with Emscripten (emsdk 7.0.5, after `source emsdk_env.sh`). `ctest` runs the tests with Node:
 
