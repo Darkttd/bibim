@@ -48,6 +48,15 @@ target_link_libraries(BibimTests PRIVATE Bibim stormlib miniaudio freetype)
 target_compile_options(BibimTests PRIVATE ${BIBIM_WARNING_OPTIONS})
 target_include_directories(BibimTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${BIBIM_EXTLIBS}/doctest-2.5.3/doctest)
 
+# The web has no debugger output, user locale or app data directory to test.
+if(NOT BIBIM_WEB)
+    target_sources(BibimTests PRIVATE
+        Diagnostics/SystemLoggerTest.cpp
+        Foundation/EnvironmentTest.cpp
+        Framework/PreferencesTest.cpp
+    )
+endif()
+
 if(BIBIM_WINDOWS)
     add_test(NAME BibimTests COMMAND BibimTests)
     # Built, not run: running a game needs Direct3D 9.
@@ -66,13 +75,9 @@ if(BIBIM_WEB)
     return()
 endif()
 
-# Linux and macOS only: the SDL3 platform layer, and tests that use POSIX file system
-# and environment functions.
+# Linux and macOS only: the SDL3 platform layer.
 target_sources(BibimTests PRIVATE
-    Diagnostics/SystemLoggerTest.cpp
-    Foundation/EnvironmentTest.cpp
     Framework/GameFrameworkTest.cpp
-    Framework/PreferencesTest.cpp
     Framework/StandardGameTest.cpp
     Input/IMETest.cpp
     Input/MouseTest.cpp
