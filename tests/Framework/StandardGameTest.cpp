@@ -8,12 +8,17 @@
 #include <Bibim/String.h>
 #include <doctest.h>
 #include <lua.hpp>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <sys/stat.h>
-#include <unistd.h>
-#include "Platform/OffscreenVideo.h"
+#include "Common/TemporaryDirectory.h"
+#if defined(BIBIM_PLATFORM_WINDOWS)
+#   include <direct.h>
+#else
+#   include <sys/stat.h>
+#   include <unistd.h>
+#endif
+#if defined(BIBIM_USE_SDL3)
+#   include "Platform/OffscreenVideo.h"
+#endif
 
 using namespace Bibim;
 
@@ -39,25 +44,32 @@ namespace
         public:
             TemporaryWorkingDirectory()
             {
-                char pattern[] = "/tmp/BibimTestsXXXXXX";
-                REQUIRE(mkdtemp(pattern) != nullptr);
-                path = pattern;
                 char current[4096];
+#if defined(BIBIM_PLATFORM_WINDOWS)
+                REQUIRE(_mkdir(directory.Get("Asset").CStr()) == 0);
+                REQUIRE(_mkdir(directory.Get("Asset/Script").CStr()) == 0);
+                REQUIRE(_getcwd(current, sizeof(current)) != nullptr);
+                REQUIRE(_chdir(directory.GetPath().CStr()) == 0);
+#else
+                REQUIRE(mkdir(directory.Get("Asset").CStr(), 0755) == 0);
+                REQUIRE(mkdir(directory.Get("Asset/Script").CStr(), 0755) == 0);
                 REQUIRE(getcwd(current, sizeof(current)) != nullptr);
+                REQUIRE(chdir(directory.GetPath().CStr()) == 0);
+#endif
                 previous = current;
-                REQUIRE(chdir(path.CStr()) == 0);
-                REQUIRE(mkdir("Asset", 0755) == 0);
-                REQUIRE(mkdir("Asset/Script", 0755) == 0);
             }
 
             ~TemporaryWorkingDirectory()
             {
+#if defined(BIBIM_PLATFORM_WINDOWS)
+                _chdir(previous.CStr());
+#else
                 chdir(previous.CStr());
-                std::system(String::CFormat("rm -rf '%s'", path.CStr()).CStr());
+#endif
             }
 
         private:
-            String path;
+            TemporaryDirectory directory;
             String previous;
     };
 
@@ -103,7 +115,9 @@ namespace
 TEST_CASE("StandardGame Lua runs the text source of a script asset on 64-bit builds")
 {
     REQUIRE(sizeof(void*) == 8);
+#if defined(BIBIM_USE_SDL3)
     OffscreenVideo video;
+#endif
     TemporaryWorkingDirectory directory;
     WriteScriptAsset("Asset/Script/LoadTest.ab", "\x1bLuaR not real bytecode", "LoadTestValue = 6 * 7");
 
@@ -114,11 +128,15 @@ TEST_CASE("StandardGame Lua runs the text source of a script asset on 64-bit bui
 
 TEST_CASE("StandardGame Lua sees the platform name as PLATFORM")
 {
+#if defined(BIBIM_USE_SDL3)
     OffscreenVideo video;
+#endif
     TemporaryWorkingDirectory directory;
 
     TestGame game;
-#if defined(BIBIM_PLATFORM_MACOS)
+#if defined(BIBIM_PLATFORM_WINDOWS)
+    CHECK(GetGlobalString(game.GetLua()->GetState(), "PLATFORM") == "Windows");
+#elif defined(BIBIM_PLATFORM_MACOS)
     CHECK(GetGlobalString(game.GetLua()->GetState(), "PLATFORM") == "macOS");
 #else
     CHECK(GetGlobalString(game.GetLua()->GetState(), "PLATFORM") == "Linux");

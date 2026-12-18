@@ -48,18 +48,24 @@ target_link_libraries(BibimTests PRIVATE Bibim stormlib miniaudio freetype)
 target_compile_options(BibimTests PRIVATE ${BIBIM_WARNING_OPTIONS})
 target_include_directories(BibimTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${BIBIM_EXTLIBS}/doctest-2.5.3/doctest)
 
-# The web has no debugger output, user locale or app data directory to test.
+# The web has no debugger output, user locale or app data directory to test,
+# and StandardGame is not tested there yet.
 if(NOT BIBIM_WEB)
     target_sources(BibimTests PRIVATE
         Diagnostics/SystemLoggerTest.cpp
         Foundation/EnvironmentTest.cpp
         Framework/PreferencesTest.cpp
+        Framework/StandardGameTest.cpp
     )
 endif()
 
 if(BIBIM_WINDOWS)
-    add_test(NAME BibimTests COMMAND BibimTests)
-    # Built, not run: running a game needs Direct3D 9.
+    target_sources(BibimTests PRIVATE Framework/GameFrameworkWindowsTest.cpp)
+    add_test(NAME BibimTests COMMAND BibimTests --test-case-exclude=GameFramework*,StandardGame*)
+    # Direct3D 9 needs a desktop: run with ctest -LE display where there is none.
+    add_test(NAME GameTests COMMAND BibimTests --test-case=GameFramework*,StandardGame*)
+    set_tests_properties(GameTests PROPERTIES LABELS display ENVIRONMENT BIBIM_AUDIO_DRIVER=null)
+    # Built, not run: it checks that a BBMain game links.
     add_executable(BBMainLink WIN32 BBMainLink.cpp)
     target_link_libraries(BBMainLink PRIVATE Bibim)
     target_compile_options(BBMainLink PRIVATE ${BIBIM_WARNING_OPTIONS})
@@ -78,7 +84,6 @@ endif()
 # Linux and macOS only: the SDL3 platform layer.
 target_sources(BibimTests PRIVATE
     Framework/GameFrameworkTest.cpp
-    Framework/StandardGameTest.cpp
     Input/IMETest.cpp
     Input/MouseTest.cpp
     Platform/GameWindowTest.cpp
