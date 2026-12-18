@@ -84,8 +84,6 @@ namespace Bibim
             return;
 
         isUpdating = false;
-        if (timeline != nullptr)
-            timeline->Remove(this);
 
         switch (stopBehavior)
         {
@@ -103,6 +101,10 @@ namespace Bibim
                     evaluatedTime = duration;
                 break;
         }
+
+        // Last, because the timeline may hold the last reference to this eval.
+        if (timeline != nullptr)
+            timeline->Remove(this);
     }
 
     void EvalTimeflow::Reset()
@@ -120,13 +122,17 @@ namespace Bibim
     {
         if (timeline != value)
         {
-            if (timeline != nullptr && isUpdating)
-                timeline->Remove(this);
-
+            Timeline* oldTimeline = timeline;
             timeline = value;
 
-            if (timeline != nullptr && isUpdating)
-                timeline->Add(this);
+            if (isUpdating)
+            {
+                if (timeline != nullptr)
+                    timeline->Add(this, this);
+                // Last, because the old timeline may hold the last reference to this eval.
+                if (oldTimeline != nullptr)
+                    oldTimeline->Remove(this);
+            }
         }
     }
 
