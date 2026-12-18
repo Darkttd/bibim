@@ -137,3 +137,34 @@ TEST_CASE("MPQAssetProvider opens <name>.ab from its archive")
     StreamPtr missing = provider.Open("Data\\Missing");
     CHECK(missing == nullptr);
 }
+
+TEST_CASE("StormLib signs an archive with the weak signature a 64-bit Linux build makes")
+{
+    // A MinGW build once wrote zeros here and still verified them.
+    const unsigned char expected[] =
+    {
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xd2, 0x7f, 0x06, 0x2c, 0xcd, 0xba, 0x24, 0x07,
+        0x9d, 0x8c, 0x50, 0x91, 0xd8, 0x7d, 0xfe, 0xa6, 0xeb, 0xae, 0x20, 0xf5, 0xfd, 0x10, 0x6c, 0x62,
+        0xc0, 0x3b, 0x06, 0x38, 0x3e, 0x38, 0x89, 0x19, 0xcd, 0xb8, 0xdd, 0xfe, 0x63, 0x45, 0xc0, 0x23,
+        0xa4, 0xe3, 0x72, 0xcd, 0xe3, 0xc0, 0x85, 0xd3, 0x5b, 0x7f, 0x42, 0xcb, 0x6e, 0xd9, 0x71, 0xe5,
+        0xd3, 0x7f, 0x1e, 0xf3, 0x78, 0xc6, 0x81, 0x09,
+    };
+
+    TemporaryArchive archive;
+    HANDLE handle = nullptr;
+    REQUIRE(SFileOpenArchive(archive.path.CStr(), 0, 0, &handle));
+    REQUIRE(SFileSignArchive(handle, SIGNATURE_TYPE_WEAK));
+    REQUIRE(SFileCloseArchive(handle));
+
+    REQUIRE(SFileOpenArchive(archive.path.CStr(), 0, STREAM_FLAG_READ_ONLY, &handle));
+    CHECK(SFileVerifyArchive(handle) == ERROR_WEAK_SIGNATURE_OK);
+    HANDLE file = nullptr;
+    REQUIRE(SFileOpenFileEx(handle, SIGNATURE_NAME, 0, &file));
+    unsigned char signature[sizeof(expected) + 1] = { 0 };
+    DWORD read = 0;
+    SFileReadFile(file, signature, sizeof(signature), &read, nullptr);
+    CHECK(read == sizeof(expected));
+    CHECK(std::memcmp(signature, expected, sizeof(expected)) == 0);
+    SFileCloseFile(file);
+    REQUIRE(SFileCloseArchive(handle));
+}
