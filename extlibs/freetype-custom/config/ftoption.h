@@ -121,7 +121,9 @@ FT_BEGIN_HEADER
   /* performance-critical functions (e.g. FT_MulFix).  You should only do  */
   /* that to verify that the assembler function works properly, or to      */
   /* execute benchmark tests of the various implementations.               */
-/* #define FT_CONFIG_OPTION_NO_ASSEMBLER */
+/* The assembler versions declare register variables, which C++17 removed:
+   Clang rejects them, and MSVC warns. */
+#define FT_CONFIG_OPTION_NO_ASSEMBLER
 
 
   /*************************************************************************/
