@@ -109,6 +109,16 @@ ctest --test-dir build-web
 
 The web runs the platform-independent tests, except the ones that play audio.
 
+`CMakePresets.json` (CMake 3.21+) holds the same builds: `debug` and `release` for the host (Linux,
+macOS, MSYS2 UCRT64), `mingw-debug` and `mingw-release` for the Linux cross-compile, and `web-debug` and
+`web-release` for Emscripten. Each builds in `build-<preset>`:
+
+```
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
 ## Tools
 
 Prebuilt tools are in `bin/`; their sources are in `tools/` (`tools/Bibim.Toolkit.sln`).
