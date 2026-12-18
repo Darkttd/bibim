@@ -85,9 +85,18 @@ cmake --build build-mingw
 ctest --test-dir build-mingw
 ```
 
+Windows에서는 MSYS2로 직접 빌드합니다. MSYS2 UCRT64 셸에서 도구를 설치한 뒤, 같은 명령을 툴체인 파일 없이
+실행합니다. `ctest`는 테스트를 바로 실행합니다.
+
+```
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+cmake -S . -B build-mingw -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-mingw
+ctest --test-dir build-mingw
+```
+
 아직은 플랫폼과 무관한 테스트만 Windows에서 실행합니다. 실행 파일은 MinGW 런타임을 정적으로 링크하므로
-MinGW DLL이 필요 없습니다. Windows에서 MinGW-w64로 직접 빌드하는 방법(예: MSYS2 UCRT64)은 아직 시도하지
-않았습니다.
+MinGW DLL이 필요 없습니다.
 
 ## 도구
 
