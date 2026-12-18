@@ -4,7 +4,6 @@
 // so the callbacks here are created with new and never deleted.
 //
 // Not covered here (each use-after-free aborts under ASan, so they are fixed with their own tests):
-// - Start or Cancel(this) called from inside a callback
 // - a Timeline destroyed before the SubTimeline, module or component that joined it
 //
 // Test cases state the intended behavior. A case marked doctest::should_fail
@@ -123,6 +122,74 @@ namespace
 
     const float NoTicks = AlarmClock::InvalidTime;
     const float NoAlarm = AlarmClock::InvalidTime;
+
+    // Starts alarms or cancels itself on its first tick or alarm.
+    class ActingCallback : public AlarmClock::Callback
+    {
+        public:
+            enum Action
+            {
+                StartAlarms,
+                CancelSelf,
+            };
+
+            ActingCallback(CallbackLog& log, CallbackLog& startedLog, Action action)
+                : log(log),
+                  startedLog(startedLog),
+                  action(action),
+                  done(false)
+            {
+            }
+
+            virtual ~ActingCallback()
+            {
+                log.Destroyed++;
+            }
+
+        protected:
+            virtual Result OnTick(AlarmClock* clock, float elapsedAlarmTime, float alarmTime)
+            {
+                Act(clock);
+                log.TickElapsed.push_back(elapsedAlarmTime);
+                log.TickAlarmTime.push_back(alarmTime);
+                return Continue;
+            }
+
+            virtual Result OnAlarm(AlarmClock* clock)
+            {
+                Act(clock);
+                log.Alarms++;
+                return Stop;
+            }
+
+            virtual void OnCancelled(AlarmClock* /*clock*/)
+            {
+                log.Cancels++;
+            }
+
+        private:
+            void Act(AlarmClock* clock)
+            {
+                if (done)
+                    return;
+                done = true;
+
+                if (action == StartAlarms)
+                {
+                    // Enough alarms to make the clock grow its storage.
+                    for (int i = 0; i < 16; i++)
+                        clock->Start(new TestCallback(startedLog), AlarmClock::DefaultGroup, 1.0f, NoAlarm);
+                }
+                else
+                    clock->Cancel(this);
+            }
+
+        private:
+            CallbackLog& log;
+            CallbackLog& startedLog;
+            Action action;
+            bool done;
+    };
 
     void Run(AlarmClock& clock, int count, float dt, int& timestamp)
     {
@@ -519,6 +586,63 @@ TEST_CASE("AlarmClock does not run its alarms while inactive or dead")
     clock.SetAlive(false);
     clock.Update(1.0f, 2);
     CHECK(log.GetTicks() == 0);
+
+    clock.CancelAll();
+}
+
+TEST_CASE("AlarmClock lets a callback start alarms or cancel itself")
+{
+    CallbackLog log;
+    CallbackLog started;
+    AlarmClock clock;
+    int timestamp = 0;
+
+    SUBCASE("start from a tick")
+    {
+        clock.Start(new ActingCallback(log, started, ActingCallback::StartAlarms),
+                    AlarmClock::DefaultGroup, 1.0f, 2.0f);
+        Run(clock, 1, 1.0f, timestamp);
+        CHECK(log.GetTicks() == 1);
+        CHECK(started.GetTicks() == 0);
+
+        Run(clock, 1, 1.0f, timestamp);
+        CHECK(log.Alarms == 1);
+        CHECK(log.Destroyed == 1);
+        CHECK(started.GetTicks() == 16);
+    }
+
+    SUBCASE("start from an alarm")
+    {
+        clock.Start(new ActingCallback(log, started, ActingCallback::StartAlarms),
+                    AlarmClock::DefaultGroup, NoTicks, 1.0f);
+        Run(clock, 1, 1.0f, timestamp);
+        CHECK(log.Alarms == 1);
+        CHECK(log.Destroyed == 1);
+
+        Run(clock, 1, 1.0f, timestamp);
+        CHECK(started.GetTicks() == 16);
+    }
+
+    SUBCASE("cancel from a tick")
+    {
+        clock.Start(new ActingCallback(log, started, ActingCallback::CancelSelf),
+                    AlarmClock::DefaultGroup, 1.0f, 1.0f);
+        Run(clock, 1, 1.0f, timestamp);
+        CHECK(log.GetTicks() == 1);
+        CHECK(log.Cancels == 1);
+        CHECK(log.Alarms == 0);
+        CHECK(log.Destroyed == 1);
+    }
+
+    SUBCASE("cancel from an alarm")
+    {
+        clock.Start(new ActingCallback(log, started, ActingCallback::CancelSelf),
+                    AlarmClock::DefaultGroup, NoTicks, 1.0f);
+        Run(clock, 1, 1.0f, timestamp);
+        CHECK(log.Alarms == 1);
+        CHECK(log.Cancels == 1);
+        CHECK(log.Destroyed == 1);
+    }
 
     clock.CancelAll();
 }
