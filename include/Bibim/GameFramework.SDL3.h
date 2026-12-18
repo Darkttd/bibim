@@ -7,6 +7,8 @@
 
 #include <Bibim/GameFrameworkBase.h>
 
+union SDL_Event;
+
 namespace Bibim
 {
     class GameFramework : public GameFrameworkBase
@@ -20,6 +22,9 @@ namespace Bibim
             // BBMain passes main's arguments here before the game is created.
             static void SetCommandLine(int argc, const char* const* argv);
 
+            // BBMain runs the game that create makes on SDL's main callbacks.
+            static int Main(int argc, char** argv, GameFramework* (*create)());
+
         protected:
             GameFramework();
             GameFramework(int width, int height);
@@ -27,6 +32,11 @@ namespace Bibim
             void Construct(int width, int height);
 
         private:
+            bool Begin();
+            bool HandleEvent(const SDL_Event& event);
+
+            friend struct GameFrameworkCallbacks;
+
             bool videoInitialized;
     };
 }
