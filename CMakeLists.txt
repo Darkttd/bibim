@@ -497,6 +497,8 @@ if(BIBIM_WEB)
     target_link_options(Bibim INTERFACE --use-port=sdl3)
     # UIRenderer.GLES2 draws from client-side arrays, which WebGL lacks.
     target_link_options(Bibim INTERFACE -sFULL_ES2)
+    target_link_options(Bibim INTERFACE -lidbfs.js
+        "--js-library=${CMAKE_CURRENT_SOURCE_DIR}/src/FileSystem/AppData.Web.js")
 elseif(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
     if(BIBIM_MACOS)

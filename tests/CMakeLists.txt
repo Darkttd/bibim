@@ -48,13 +48,14 @@ target_link_libraries(BibimTests PRIVATE Bibim stormlib miniaudio freetype)
 target_compile_options(BibimTests PRIVATE ${BIBIM_WARNING_OPTIONS})
 target_include_directories(BibimTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${BIBIM_EXTLIBS}/doctest-2.5.3/doctest)
 
-# The web has no debugger output, user locale or app data directory to test,
-# and StandardGame is not tested there yet.
+target_sources(BibimTests PRIVATE Framework/PreferencesTest.cpp)
+
+# The web has no debugger output or user locale to test, and StandardGame is not
+# tested there yet.
 if(NOT BIBIM_WEB)
     target_sources(BibimTests PRIVATE
         Diagnostics/SystemLoggerTest.cpp
         Foundation/EnvironmentTest.cpp
-        Framework/PreferencesTest.cpp
         Framework/StandardGameTest.cpp
     )
 endif()
