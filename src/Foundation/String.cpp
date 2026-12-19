@@ -76,7 +76,7 @@ namespace Bibim
         if (length > 0)
         {
             result = String(length);
-            vsprintf(result.buffer->s, format, args);
+            vsnprintf(result.buffer->s, length + 1, format, args);
             result.buffer->UpdateHashCode();
         }
         va_end(args);

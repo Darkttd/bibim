@@ -33,6 +33,12 @@ jobs:
           - name: UBSan
             build_type: Debug
             sanitize_flags: -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+          # Clang, the compiler of the Android, Apple and web toolchains.
+          - name: Clang
+            build_type: Debug
+            compiler_package: clang
+            cc: clang
+            cxx: clang++
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,12 +51,15 @@ jobs:
       - name: Install build tools and libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ninja-build libgles-dev libegl-dev libsdl3-dev libegl-mesa0
+          sudo apt-get install -y --no-install-recommends ninja-build libgles-dev libegl-dev libsdl3-dev libegl-mesa0 ${{ matrix.compiler_package }}
 
       - name: Configure
         run: >
           cmake -S . -B build-linux -G Ninja
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_C_COMPILER=${{ matrix.cc || 'gcc' }}
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx || 'g++' }}
+          -DBIBIM_WARNINGS_AS_ERRORS=ON
           "-DCMAKE_C_FLAGS=${{ matrix.sanitize_flags }}"
           "-DCMAKE_CXX_FLAGS=${{ matrix.sanitize_flags }}"
           "-DCMAKE_EXE_LINKER_FLAGS=${{ matrix.sanitize_flags }}"

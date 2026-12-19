@@ -26,7 +26,8 @@ namespace
             std::function<void (TestGame&, int)> onDraw;
             int frames;
 
-            // Runs in ~TestGame, before the window is deleted.
+            // Runs in ~TestGame, before the window is deleted. Web GL calls need a
+            // current context, so it must outlive the game's GL resources.
             std::function<void (TestGame&)> onDelete;
 
             TestGame()
@@ -101,7 +102,7 @@ TEST_CASE("GameFramework::Main returns after the game calls Exit")
 {
     OffscreenVideo video;
     int frames = 0;
-    bool windowClosed = false;
+    bool contextCurrent = false;
     RunGame([&](TestGame& game)
     {
         game.onDraw = [](TestGame& g, int frame)
@@ -112,19 +113,19 @@ TEST_CASE("GameFramework::Main returns after the game calls Exit")
         game.onDelete = [&](TestGame& g)
         {
             frames = g.frames;
-            windowClosed = g.GetWindow()->GetHandle() == nullptr;
+            contextCurrent = SDL_GL_GetCurrentContext() != nullptr;
         };
     });
 
     CHECK(frames == 3);
-    CHECK(windowClosed);
+    CHECK(contextCurrent);
 }
 
 TEST_CASE("GameFramework::Main returns when the window is asked to close")
 {
     OffscreenVideo video;
     int frames = 0;
-    bool windowClosed = false;
+    bool contextCurrent = false;
     RunGame([&](TestGame& game)
     {
         game.onDraw = [](TestGame& g, int frame)
@@ -135,12 +136,12 @@ TEST_CASE("GameFramework::Main returns when the window is asked to close")
         game.onDelete = [&](TestGame& g)
         {
             frames = g.frames;
-            windowClosed = g.GetWindow()->GetHandle() == nullptr;
+            contextCurrent = SDL_GL_GetCurrentContext() != nullptr;
         };
     });
 
     CHECK(frames == 1);
-    CHECK(windowClosed);
+    CHECK(contextCurrent);
 }
 
 TEST_CASE("GameFramework::Main passes dropped files to the window")

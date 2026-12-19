@@ -13,7 +13,6 @@ namespace Bibim
           position(Vector2::Zero),
           elapsedTime(0.0f),
           emitCounter(0.0f),
-          particleIndex(0),
           particleCount(0),
           isActive(true)
     {
