@@ -142,13 +142,24 @@ namespace Bibim
 
     void GameFramework::Construct(int width, int height)
     {
-        // The quit event that GameWindow::Close pushes stays queued only while
-        // the video subsystem is held, so it is held until the game is deleted.
+        // A quit event that GameWindow::Close pushes, when the game closes the
+        // window itself, stays queued only while the video subsystem is held,
+        // so it is held until the game is deleted.
         videoInitialized = SDL_InitSubSystem(SDL_INIT_VIDEO);
         if (videoInitialized == false)
             Log::Error("GameFramework", SDL_GetError());
 
         GameFrameworkBase::Construct(width, height, CommandLine());
+    }
+
+    void GameFramework::Exit()
+    {
+        // Leaves the window open so the game's GL resources are released while
+        // its context is current.
+        SDL_Event event = {};
+        event.type = SDL_EVENT_QUIT;
+        if (SDL_PushEvent(&event) == false)
+            Log::Error("GameFramework", SDL_GetError());
     }
 
     bool GameFramework::Begin()
