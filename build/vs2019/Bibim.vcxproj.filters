@@ -654,6 +654,9 @@
     <ClCompile Include="..\..\src\Foundation\Environment.Windows.cpp">
       <Filter>02. System</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\Foundation\Unicode.Windows.cpp">
+      <Filter>02. System</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\Threading\Lock.Windows.cpp">
       <Filter>02. System\Threading</Filter>
     </ClCompile>
@@ -1521,6 +1524,9 @@
       <Filter>02. System</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Bibim\Environment.Windows.h">
+      <Filter>02. System</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\Bibim\Unicode.Windows.h">
       <Filter>02. System</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\Bibim\AutoLocker.h">

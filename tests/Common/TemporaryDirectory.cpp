@@ -3,6 +3,7 @@
 #include <doctest.h>
 
 #if defined(BIBIM_PLATFORM_WINDOWS)
+#   include <Bibim/Unicode.Windows.h>
 #   include <windows.h>
 #else
 #   include <cstdio>
@@ -18,13 +19,13 @@ namespace
 #if defined(BIBIM_PLATFORM_WINDOWS)
     void RemoveRecursively(const String& directory)
     {
-        WIN32_FIND_DATAA data;
-        HANDLE find = ::FindFirstFileA((directory + "/*").CStr(), &data);
+        WIN32_FIND_DATAW data;
+        HANDLE find = ::FindFirstFileW(UTF8ToUTF16(directory + "/*").c_str(), &data);
         if (find != INVALID_HANDLE_VALUE)
         {
             do
             {
-                const String name = data.cFileName;
+                const String name = UTF16ToUTF8(data.cFileName);
                 if (name == "." || name == "..")
                     continue;
 
@@ -32,11 +33,11 @@ namespace
                 if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
                     RemoveRecursively(child);
                 else
-                    ::DeleteFileA(child.CStr());
-            } while (::FindNextFileA(find, &data));
+                    ::DeleteFileW(UTF8ToUTF16(child).c_str());
+            } while (::FindNextFileW(find, &data));
             ::FindClose(find);
         }
-        ::RemoveDirectoryA(directory.CStr());
+        ::RemoveDirectoryW(UTF8ToUTF16(directory).c_str());
     }
 #else
     int RemoveEntry(const char* entry, const struct stat*, int, struct FTW*)
@@ -49,14 +50,14 @@ namespace
 TemporaryDirectory::TemporaryDirectory()
 {
 #if defined(BIBIM_PLATFORM_WINDOWS)
-    char base[MAX_PATH];
-    REQUIRE(::GetTempPathA(MAX_PATH, base) != 0);
-    String prefix = String(base) + "BibimTests";
+    wchar_t base[MAX_PATH];
+    REQUIRE(::GetTempPathW(MAX_PATH, base) != 0);
+    String prefix = UTF16ToUTF8(base) + "BibimTests";
     prefix.Replace('\\', '/');
     for (int i = 0; path.IsEmpty() && i < 1000; i++)
     {
         const String candidate = String::CFormat("%s%lu-%d", prefix.CStr(), ::GetCurrentProcessId(), i);
-        if (::CreateDirectoryA(candidate.CStr(), nullptr))
+        if (::CreateDirectoryW(UTF8ToUTF16(candidate).c_str(), nullptr))
             path = candidate;
     }
     REQUIRE_FALSE(path.IsEmpty());

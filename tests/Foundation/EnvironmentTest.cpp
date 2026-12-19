@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <string>
 #if defined(BIBIM_PLATFORM_WINDOWS)
+#   include <Bibim/Unicode.Windows.h>
 #   include <direct.h>
 #   include <windows.h>
 #else
@@ -49,33 +50,32 @@ namespace
         return "en-US";
     }
 
+    // Environment converts wide paths to UTF-8, not to the ANSI code page.
     std::string GetExpectedAppData()
     {
-        return WithSlashes(ReadVariable("APPDATA"));
+        const wchar_t* appData = _wgetenv(L"APPDATA");
+        REQUIRE(appData != nullptr);
+        return WithSlashes(UTF16ToUTF8(appData).CStr());
     }
 
-    // Environment converts the wide path to UTF-8, not to the ANSI code page.
     std::string GetExpectedWorkingDirectory()
     {
         wchar_t* current = _wgetcwd(nullptr, 0);
         REQUIRE(current != nullptr);
-        const int length = ::WideCharToMultiByte(CP_UTF8, 0, current, -1, nullptr, 0, nullptr, nullptr);
-        std::string path(length, '\0');
-        ::WideCharToMultiByte(CP_UTF8, 0, current, -1, &path[0], length, nullptr, nullptr);
-        path.resize(length - 1);
+        const std::string path = UTF16ToUTF8(current).CStr();
         std::free(current);
         return WithSlashes(path);
     }
 
     bool IsDirectory(const std::string& path)
     {
-        const DWORD attributes = ::GetFileAttributesA(path.c_str());
+        const DWORD attributes = ::GetFileAttributesW(UTF8ToUTF16(path.c_str()).c_str());
         return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
     }
 
     void RemoveAppDirectory(const std::string& path)
     {
-        ::RemoveDirectoryA(path.c_str());
+        ::RemoveDirectoryW(UTF8ToUTF16(path.c_str()).c_str());
     }
 #else
     std::string GetExpectedLocale()
@@ -124,6 +124,14 @@ TEST_CASE("Environment::GetAppDataPath creates the app directory under the data 
 {
     const std::string expected = GetExpectedAppData() + "/BibimTests";
     CHECK(std::string(Environment::GetAppDataPath("BibimTests", "save").CStr()) == expected + "/save");
+    CHECK(IsDirectory(expected));
+    RemoveAppDirectory(expected);
+}
+
+TEST_CASE("Environment::GetAppDataPath takes a UTF-8 app name")
+{
+    const std::string expected = GetExpectedAppData() + "/비빔테스트";
+    CHECK(std::string(Environment::GetAppDataPath("비빔테스트", "save").CStr()) == expected + "/save");
     CHECK(IsDirectory(expected));
     RemoveAppDirectory(expected);
 }
