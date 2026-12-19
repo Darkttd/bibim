@@ -9,6 +9,9 @@
 #include <miniaudio.h>
 #include <cstdlib>
 #include <vector>
+#if (defined(BIBIM_PLATFORM_WEB))
+#   include <emscripten.h>
+#endif
 
 namespace Bibim
 {
@@ -129,6 +132,36 @@ namespace Bibim
             std::vector<MPQPtr> archives;
     };
 
+#if (defined(BIBIM_PLATFORM_WEB))
+    // Web Audio starts suspended and miniaudio resumes it on click/touch only.
+    // Skip keys that grant no user activation (e.g. Esc): miniaudio.unlock()
+    // drops its click listeners even when resume() fails.
+    static void ResumeOnKeyDown()
+    {
+        EM_ASM({
+            if (typeof document == 'undefined' || typeof window.miniaudio == 'undefined')
+                return;
+            if (window.miniaudio.bibimResumeOnKeyDown)
+                return;
+            window.miniaudio.bibimResumeOnKeyDown = true;
+
+            const onKeyDown = (event) => {
+                if (navigator.userActivation) {
+                    if (!navigator.userActivation.isActive)
+                        return;
+                } else if (event.key == 'Escape' || event.ctrlKey || event.altKey || event.metaKey) {
+                    return;
+                }
+
+                document.removeEventListener('keydown', onKeyDown, true);
+                if (typeof window.miniaudio != 'undefined')
+                    window.miniaudio.unlock();
+            };
+            document.addEventListener('keydown', onKeyDown, true);
+        });
+    }
+#endif
+
     ////////////////////////////////////////////////////////////////////////////////////////////////////
 
     AudioDevice::AudioDevice()
@@ -169,6 +202,11 @@ namespace Bibim
             delete engine;
             engine = nullptr;
         }
+
+#       if (defined(BIBIM_PLATFORM_WEB))
+        if (engine)
+            ResumeOnKeyDown();
+#       endif
     }
 
     AudioDevice::~AudioDevice()
