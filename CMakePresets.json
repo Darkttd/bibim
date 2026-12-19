@@ -1,0 +1,65 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-${presetName}"
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (Linux, macOS, MSYS2 UCRT64)",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (Linux, macOS, MSYS2 UCRT64)",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "mingw-debug",
+      "displayName": "Debug, cross-compiled for Windows with MinGW-w64",
+      "inherits": "debug",
+      "toolchainFile": "${sourceDir}/cmake/mingw-w64-x86_64.cmake"
+    },
+    {
+      "name": "mingw-release",
+      "displayName": "Release, cross-compiled for Windows with MinGW-w64",
+      "inherits": "release",
+      "toolchainFile": "${sourceDir}/cmake/mingw-w64-x86_64.cmake"
+    },
+    {
+      "name": "web-debug",
+      "displayName": "Debug for the web with Emscripten (after sourcing emsdk_env.sh)",
+      "inherits": "debug",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+    },
+    {
+      "name": "web-release",
+      "displayName": "Release for the web with Emscripten (after sourcing emsdk_env.sh)",
+      "inherits": "release",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "mingw-debug", "configurePreset": "mingw-debug" },
+    { "name": "mingw-release", "configurePreset": "mingw-release" },
+    { "name": "web-debug", "configurePreset": "web-debug" },
+    { "name": "web-release", "configurePreset": "web-release" }
+  ],
+  "testPresets": [
+    { "name": "base", "hidden": true, "output": { "outputOnFailure": true } },
+    { "name": "debug", "inherits": "base", "configurePreset": "debug" },
+    { "name": "release", "inherits": "base", "configurePreset": "release" },
+    { "name": "mingw-debug", "inherits": "base", "configurePreset": "mingw-debug" },
+    { "name": "mingw-release", "inherits": "base", "configurePreset": "mingw-release" },
+    { "name": "web-debug", "inherits": "base", "configurePreset": "web-debug" },
+    { "name": "web-release", "inherits": "base", "configurePreset": "web-release" }
+  ]
+}

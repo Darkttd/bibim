@@ -64,7 +64,7 @@ if(NOT SDL3_FOUND)
 endif()
 endif()
 
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS ON)
 
@@ -464,6 +464,11 @@ target_link_libraries(stormlib PRIVATE zlib)
 if(BIBIM_WINDOWS)
     # FileStream.cpp opens http:// archives with WinINet.
     target_link_libraries(stormlib PRIVATE wininet)
+    # libtommath takes __x86_64__ to mean a 64-bit unsigned long, which Windows
+    # lacks; without it libtommath uses 28-bit digits, as MSVC x64 does.
+    get_target_property(BIBIM_TOMMATH_SOURCES stormlib SOURCES)
+    list(FILTER BIBIM_TOMMATH_SOURCES INCLUDE REGEX "/libtommath/|/ltm_desc\\.c$")
+    set_source_files_properties(${BIBIM_TOMMATH_SOURCES} PROPERTIES COMPILE_OPTIONS -U__x86_64__)
 endif()
 
 add_library(miniaudio STATIC ${BIBIM_EXTLIBS}/miniaudio-custom/miniaudio-all.c)
@@ -490,6 +495,8 @@ if(BIBIM_WEB)
     target_link_libraries(Bibim PRIVATE SDL3::SDL3)
     # SDL3::SDL3's link option does not reach executables through a PRIVATE link.
     target_link_options(Bibim INTERFACE --use-port=sdl3)
+    # UIRenderer.GLES2 draws from client-side arrays, which WebGL lacks.
+    target_link_options(Bibim INTERFACE -sFULL_ES2)
 elseif(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
     if(BIBIM_MACOS)

@@ -25,13 +25,14 @@ namespace Bibim
     {
         if (timeline != value)
         {
-            if (timeline)
-                timeline->Remove(this);
-
+            Timeline* oldTimeline = timeline;
             timeline = value;
 
             if (timeline)
                 timeline->Add(this, this);
+            // Last, because the old timeline may hold the last reference to this component.
+            if (oldTimeline)
+                oldTimeline->Remove(this);
         }
     }
 

@@ -89,41 +89,45 @@ namespace Bibim
             //BBAssertDebug(count == alarms.size());
             //BBAssertDebug(count == callbacks.size());
 
-            AlarmCounter& item = alarmCounters[i];
-            if (item.Scale <= 0.0f)
+            AlarmCounter* item = &alarmCounters[i];
+            if (item->Scale <= 0.0f)
                 continue;
 
-            const float scaledDt = dt * item.Scale;
-            const bool alarmRunning = item.RemainAlarmTime >= 0.0f;
+            const float scaledDt = dt * item->Scale;
+            const bool alarmRunning = item->RemainAlarmTime >= 0.0f;
             if (alarmRunning)
-                item.RemainAlarmTime -= scaledDt;
+                item->RemainAlarmTime -= scaledDt;
 
-            if (item.RemainTickTime >= 0.0f)
+            if (item->RemainTickTime >= 0.0f)
             {
-                item.RemainTickTime -= scaledDt;
-                if (item.RemainTickTime <= 0.0f)
+                item->RemainTickTime -= scaledDt;
+                if (item->RemainTickTime <= 0.0f)
                 {
-                    if (callbacks[i])
+                    // Held here, because the callback may cancel itself and drop the clock's reference.
+                    if (CallbackPtr callback = callbacks[i])
                     {
-                        float elapsedAlarmTime = alarms[i].AlarmTime - item.RemainAlarmTime;
+                        float elapsedAlarmTime = alarms[i].AlarmTime - item->RemainAlarmTime;
                         if (alarmRunning)
                             elapsedAlarmTime = Math::Min(elapsedAlarmTime, alarms[i].AlarmTime);
 
-                        switch (callbacks[i]->OnTick(this, elapsedAlarmTime, alarms[i].AlarmTime))
+                        const Callback::Result result = callback->OnTick(this, elapsedAlarmTime, alarms[i].AlarmTime);
+                        // The callback may have started an alarm, which can move the counters.
+                        item = &alarmCounters[i];
+                        switch (result)
                         {
                             case Callback::Continue:
-                                item.RemainTickTime = alarms[i].TickTime;
+                                item->RemainTickTime = alarms[i].TickTime;
                                 break;
                             case Callback::Stop:
                                 callbacks[i].Reset();
                                 needsGarbageCollection = true;
                                 break;
                             case Callback::StopTick:
-                                item.RemainTickTime = InvalidTime;
+                                item->RemainTickTime = InvalidTime;
                                 break;
                             case Callback::Restart:
-                                item.RemainTickTime = alarms[i].TickTime;
-                                item.RemainAlarmTime = alarms[i].AlarmTime;
+                                item->RemainTickTime = alarms[i].TickTime;
+                                item->RemainAlarmTime = alarms[i].AlarmTime;
                                 break;
                         }
                     }
@@ -137,11 +141,13 @@ namespace Bibim
 
             if (alarmRunning)
             {
-                if (item.RemainAlarmTime <= 0.0f)
+                if (item->RemainAlarmTime <= 0.0f)
                 {
-                    if (callbacks[i])
+                    if (CallbackPtr callback = callbacks[i])
                     {
-                        switch (callbacks[i]->OnAlarm(this))
+                        const Callback::Result result = callback->OnAlarm(this);
+                        item = &alarmCounters[i];
+                        switch (result)
                         {
                             case Callback::Continue:
                             case Callback::Stop:
@@ -150,8 +156,8 @@ namespace Bibim
                                 needsGarbageCollection = true;
                                 break;
                             case Callback::Restart:
-                                item.RemainTickTime = alarms[i].TickTime;
-                                item.RemainAlarmTime = alarms[i].AlarmTime;
+                                item->RemainTickTime = alarms[i].TickTime;
+                                item->RemainAlarmTime = alarms[i].AlarmTime;
                                 break;
                         }
                     }

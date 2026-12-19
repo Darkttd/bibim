@@ -51,4 +51,9 @@
 /* #include "../freetype-2.5.2/src/type1/type1.c" */
 /* #include "../freetype-2.5.2/src/cid/type1cid.c" */
 /* #include "../freetype-2.5.2/src/type42/type42.c" */
+/* winfnt.c defines fnt_cmap_init with one parameter but calls it as
+   FT_CMap_InitFunc (two); WebAssembly traps on the mismatch. Only the
+   definition has parentheses, so only it is rewritten. */
+#define fnt_cmap_init(cmap) fnt_cmap_init(cmap, FT_Pointer init_data)
 #include "../freetype-2.5.2/src/winfonts/winfnt.c"
+#undef fnt_cmap_init

@@ -86,9 +86,19 @@ cmake --build build-mingw
 ctest --test-dir build-mingw
 ```
 
-Only the platform-independent tests run on Windows so far. The executables link the MinGW runtime
-statically, so they need no MinGW DLLs. Building natively on Windows with MinGW-w64 (for example
-MSYS2 UCRT64) has not been tried yet.
+On Windows, build natively with MSYS2. Install the tools from an MSYS2 UCRT64 shell, then run the same
+commands there without the toolchain file. `ctest` runs the tests directly:
+
+```
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+cmake -S . -B build-mingw -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-mingw
+ctest --test-dir build-mingw
+```
+
+The `GameTests` entry runs games that draw with Direct3D 9, so it needs a desktop (for Wine on a Linux
+machine with no display, run `ctest` under `xvfb-run`). Where there is none, as over SSH on Windows, skip it
+with `ctest -LE display`. The executables link the MinGW runtime statically, so they need no MinGW DLLs.
 
 For the web, with Emscripten (emsdk 7.0.5, after `source emsdk_env.sh`). `ctest` runs the tests with Node:
 
@@ -99,6 +109,16 @@ ctest --test-dir build-web
 ```
 
 The web runs the platform-independent tests, except the ones that play audio.
+
+`CMakePresets.json` (CMake 3.21+) holds the same builds: `debug` and `release` for the host (Linux,
+macOS, MSYS2 UCRT64), `mingw-debug` and `mingw-release` for the Linux cross-compile, and `web-debug` and
+`web-release` for Emscripten. Each builds in `build-<preset>`:
+
+```
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
 
 ## Tools
 

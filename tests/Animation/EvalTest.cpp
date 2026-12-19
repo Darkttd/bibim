@@ -1,11 +1,6 @@
 // Tests for the evals: constants, operators, interpolators, caches, variables, EvalUnitRandom and EvalTimeflow.
 // Sequence evals are tested in SequenceTest.cpp.
 //
-// Not covered here (each crashes or is undefined behavior):
-// - EvalTimeflow::Stop when the timeline holds the last reference destroys the eval mid-call
-// Also not covered: EvalSelectorTemplate::GetCondition and SetCondition do not compile
-// (they use source, but the member is condition).
-//
 // Test cases state the intended behavior. A case marked doctest::should_fail
 // documents a known bug: it is expected to fail until the bug is fixed, and then
 // the marker must be removed (doctest reports a should_fail case that passes).
@@ -19,6 +14,7 @@
 #include <Bibim/EvalConstants.h>
 #include <Bibim/EvalContext.h>
 #include <Bibim/EvalInterpolators.h>
+#include <Bibim/EvalSelectors.h>
 #include <Bibim/EvalTimeflow.h>
 #include <Bibim/EvalUnaryOperators.h>
 #include <Bibim/EvalUnitRandom.h>
@@ -195,6 +191,31 @@ TEST_CASE("EvalInterpolatorTemplate interpolates along its easing curve")
     CHECK(eval->Evaluate(context) == 0.0f);
 }
 
+TEST_CASE("EvalSelectorTemplate evaluates the case whose range holds its condition")
+{
+    EvalContext context;
+    SharedPointer<EvalFloatSelector> selector = new EvalFloatSelector();
+    CHECK(selector->GetCondition() == nullptr);
+    CHECK(selector->Evaluate(context) == 0.0f);
+
+    EvalFloatSelector::CaseCollection cases;
+    cases.push_back(EvalFloatSelector::Case(0.0f, 1.0f, Float(10.0f)));
+    cases.push_back(EvalFloatSelector::Case(2.0f, 3.0f, Float(20.0f)));
+    selector->SetCases(cases);
+    selector->SetDefaultCase(Float(-1.0f));
+
+    EvalFloat* condition = Float(2.5f);
+    selector->SetCondition(condition);
+    CHECK(selector->GetCondition() == condition);
+    CHECK(selector->Evaluate(context) == 20.0f);
+
+    selector->SetCondition(Float(0.5f));
+    CHECK(selector->Evaluate(context) == 10.0f);
+
+    selector->SetCondition(Float(1.5f));
+    CHECK(selector->Evaluate(context) == -1.0f);
+}
+
 TEST_CASE("A default-constructed EvalInterpolatorTemplate interpolates linearly")
 {
     EvalContext context;
@@ -322,6 +343,23 @@ TEST_CASE("EvalTimeflow joins its timeline while started")
 
     timeflow->Stop();
     CHECK(timeline.GetItems().empty());
+}
+
+TEST_CASE("EvalTimeflow stops and moves between timelines while a timeline holds the last reference")
+{
+    Timeline first;
+    Timeline second;
+    EvalTimeflow* timeflow = new EvalTimeflow();
+    timeflow->SetStopBehavior(EvalTimeflow::ResetAtStop);
+    timeflow->SetTimeline(&first);
+    timeflow->Start();
+
+    timeflow->SetTimeline(&second);
+    CHECK(first.GetItems().empty());
+    CHECK(second.Contains(timeflow));
+
+    timeflow->Stop();
+    CHECK(second.GetItems().empty());
 }
 
 TEST_CASE("EvalTimeflow moves on its first update, at timestamp 0")

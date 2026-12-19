@@ -105,8 +105,8 @@ namespace Bibim
                 return T();
             }
 
-            EvalFloat* GetCondition() const { return this->source; }
-            void SetCondition(EvalFloat* value) { this->source = value; }
+            EvalFloat* GetCondition() const { return condition; }
+            void SetCondition(EvalFloat* value) { condition = value; }
 
             const CaseCollection& GetCases() const { return cases; }
             void SetCases(const CaseCollection& value) { cases = value; }
