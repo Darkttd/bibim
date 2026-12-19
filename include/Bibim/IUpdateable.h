@@ -12,6 +12,9 @@ namespace Bibim
             virtual ~IUpdateable() { }
 
             virtual void Update(float dt, int timestamp) = 0;
+
+            // The timeline the item is in is being destroyed: drop it without calling Remove.
+            virtual void OnTimelineDestroyed() { }
     };
 }
 

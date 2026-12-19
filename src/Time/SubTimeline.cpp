@@ -14,6 +14,11 @@ namespace Bibim
             parent->Remove(this);
     }
 
+    void SubTimeline::OnTimelineDestroyed()
+    {
+        parent = nullptr;
+    }
+
     void SubTimeline::SetParent(Timeline* value)
     {
         if (parent != value)

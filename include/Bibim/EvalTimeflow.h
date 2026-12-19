@@ -24,6 +24,7 @@ namespace Bibim
             virtual ~EvalTimeflow();
 
             virtual void Update(float dt, int timestamp);
+            virtual void OnTimelineDestroyed();
 
             virtual void Start();
             virtual void Stop();

@@ -17,6 +17,8 @@ namespace Bibim
             inline Timeline* GetParent() const;
             void SetParent(Timeline* value);
 
+            virtual void OnTimelineDestroyed();
+
         private:
             Timeline* parent;
     };

@@ -3,9 +3,6 @@
 // The clock holds each callback in a SharedPointer and releases it when its alarm stops or is cancelled,
 // so the callbacks here are created with new and never deleted.
 //
-// Not covered here (each use-after-free aborts under ASan, so they are fixed with their own tests):
-// - a Timeline destroyed before the SubTimeline, module or component that joined it
-//
 // Test cases state the intended behavior. A case marked doctest::should_fail
 // documents a known bug: it is expected to fail until the bug is fixed, and then
 // the marker must be removed (doctest reports a should_fail case that passes).

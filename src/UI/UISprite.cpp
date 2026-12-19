@@ -176,6 +176,11 @@ namespace Bibim
     {
     }
 
+    void UISprite::Updater::OnTimelineDestroyed()
+    {
+        Owner->timeline = nullptr;
+    }
+
     void UISprite::Updater::Update(float dt, int timestamp)
     {
         Owner->OnStep(dt, timestamp);
