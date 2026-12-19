@@ -99,7 +99,10 @@ namespace Bibim
         }
 
         {
-#           if (defined(BIBIM_PLATFORM_MACOS))
+#           if (defined(BIBIM_PLATFORM_WEB))
+            // AppData.Web.js mounts it and keeps it in IndexedDB.
+            appDataDirectoryBase = "/appdata";
+#           elif (defined(BIBIM_PLATFORM_MACOS))
             const char* home = GetNonEmptyVariable("HOME");
             if (home)
                 appDataDirectoryBase = String(home) + "/Library/Application Support";

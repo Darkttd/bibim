@@ -2,7 +2,8 @@
 // Environment::GetAppDataPath(name, "preferences"). On Linux and macOS the
 // PreferencesTests CTest entry in tests/CMakeLists.txt points XDG_DATA_HOME
 // (Linux) and HOME (macOS) at the build directory, so these cases run only from
-// there. On Windows they use the user's AppData and remove what they write.
+// there. On Windows they use the user's AppData and remove what they write. On
+// the web the app data directory is in memory under Node.
 #include <Bibim/Config.h>
 #include <Bibim/Any.h>
 #include <Bibim/Environment.h>
