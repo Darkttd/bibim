@@ -42,6 +42,7 @@ add_executable(BibimTests
     Time/AlarmClockTest.cpp
     Time/TimelineTest.cpp
     Typography/FreeTypeTest.cpp
+    UI/UIRendererBaseTest.cpp
     UI/UITransform3DTest.cpp
 )
 target_link_libraries(BibimTests PRIVATE Bibim stormlib miniaudio freetype)
