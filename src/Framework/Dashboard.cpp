@@ -153,7 +153,9 @@ namespace Bibim
                 }
             }
 
-            for (NotificationCollection::const_iterator it = notifications.begin(); it != notifications.end(); ++it)
+            // Drawing can log an error, and that adds a notification.
+            const NotificationCollection drawn = notifications;
+            for (NotificationCollection::const_iterator it = drawn.begin(); it != drawn.end(); ++it)
             {
                 const Notification& item = (*it);
 
