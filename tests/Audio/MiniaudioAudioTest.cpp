@@ -151,6 +151,18 @@ TEST_CASE("miniaudio AudioDevice reads the duration of files")
     CHECK(device->GetDurationByChars(nullptr) == 0.0f);
 }
 
+TEST_CASE("miniaudio AudioDevice takes UTF-8 paths")
+{
+    TemporaryDirectory directory;
+    const String path = directory.Get("사인.ogg");
+    WriteFile(path, SineOgg, SineOggSize);
+    GameModuleTree modules;
+    AudioDevice* device = new AudioDevice();
+    modules.GetRoot()->AttachChild(device);
+
+    CHECK(device->GetDuration(path) == doctest::Approx(SampleLength));
+}
+
 TEST_CASE("miniaudio AudioDevice reads files from added archives first")
 {
     TemporaryDirectory directory;

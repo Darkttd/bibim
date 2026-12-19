@@ -329,6 +329,7 @@
     <ClCompile Include="..\..\src\Foundation\Object.cpp" />
     <ClCompile Include="..\..\src\Foundation\SharedObject.cpp" />
     <ClCompile Include="..\..\src\Foundation\Environment.Windows.cpp" />
+    <ClCompile Include="..\..\src\Foundation\Unicode.Windows.cpp" />
     <ClCompile Include="..\..\src\Threading\Lock.Windows.cpp" />
     <ClCompile Include="..\..\src\Threading\ManualLocker.cpp" />
     <ClCompile Include="..\..\src\Threading\Thread.Windows.cpp" />
@@ -621,6 +622,7 @@
     <ClInclude Include="..\..\include\Bibim\SharedPointer.h" />
     <ClInclude Include="..\..\include\Bibim\Environment.h" />
     <ClInclude Include="..\..\include\Bibim\Environment.Windows.h" />
+    <ClInclude Include="..\..\include\Bibim\Unicode.Windows.h" />
     <ClInclude Include="..\..\include\Bibim\AutoLocker.h" />
     <ClInclude Include="..\..\include\Bibim\Lock.h" />
     <ClInclude Include="..\..\include\Bibim\Lock.Windows.h" />

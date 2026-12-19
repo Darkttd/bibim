@@ -5,6 +5,7 @@
 #include <Bibim/Math.h>
 #include <Bibim/Numerics.h>
 #include <Bibim/Path.h>
+#include <Bibim/Unicode.Windows.h>
 #include <windows.h>
 
 namespace Bibim
@@ -30,23 +31,24 @@ namespace Bibim
         else if (windowsAccessMode & GENERIC_WRITE)
             windowsCreationDisposition = CREATE_ALWAYS;
 
-        handle = ::CreateFile(p.CStr(), windowsAccessMode, FILE_SHARE_READ,
-                              nullptr, windowsCreationDisposition, FILE_ATTRIBUTE_NORMAL, nullptr);
+        const std::wstring widePath = UTF8ToUTF16(p);
+        handle = ::CreateFileW(widePath.c_str(), windowsAccessMode, FILE_SHARE_READ,
+                               nullptr, windowsCreationDisposition, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (handle == INVALID_HANDLE_VALUE)
         {
             if (accessMode == WriteOnly)
             {
                 const String directory = Path::GetDirectory(p);
                 if (directory.IsEmpty() == false &&
-                    ::CreateDirectory(directory.CStr(), nullptr))
+                    ::CreateDirectoryW(UTF8ToUTF16(directory).c_str(), nullptr))
                 {
-                    handle = ::CreateFile(p.CStr(),
-                                          windowsAccessMode,
-                                          FILE_SHARE_READ,
-                                          nullptr,
-                                          windowsCreationDisposition,
-                                          FILE_ATTRIBUTE_NORMAL,
-                                          nullptr);
+                    handle = ::CreateFileW(widePath.c_str(),
+                                           windowsAccessMode,
+                                           FILE_SHARE_READ,
+                                           nullptr,
+                                           windowsCreationDisposition,
+                                           FILE_ATTRIBUTE_NORMAL,
+                                           nullptr);
                 }
             }
         }

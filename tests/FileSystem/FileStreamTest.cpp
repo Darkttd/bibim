@@ -5,6 +5,10 @@
 #include <cstring>
 #include <string>
 #include "Common/TemporaryDirectory.h"
+#if defined(BIBIM_PLATFORM_WINDOWS)
+#   include <Bibim/Unicode.Windows.h>
+#   include <windows.h>
+#endif
 
 using namespace Bibim;
 
@@ -98,4 +102,16 @@ TEST_CASE("FileStream treats backslashes as directory separators")
     TemporaryDirectory directory;
     WriteFile(directory.Get("sub\\file.txt"), "nested");
     CHECK(ReadFile(directory.Get("sub/file.txt")) == "nested");
+}
+
+TEST_CASE("FileStream takes UTF-8 paths")
+{
+    TemporaryDirectory directory;
+    const String path = directory.Get("한글/파일.txt");
+    WriteFile(path, "korean");
+    CHECK(ReadFile(path) == "korean");
+#if defined(BIBIM_PLATFORM_WINDOWS)
+    const std::wstring expected = UTF8ToUTF16(directory.GetPath()) + L"/한글/파일.txt";
+    CHECK(::GetFileAttributesW(expected.c_str()) != INVALID_FILE_ATTRIBUTES);
+#endif
 }

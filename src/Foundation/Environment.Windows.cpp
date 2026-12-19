@@ -2,6 +2,7 @@
 #if (defined(BIBIM_PLATFORM_WINDOWS))
 
 #include <Bibim/Environment.Windows.h>
+#include <Bibim/Unicode.Windows.h>
 #include <windows.h>
 #include <shlobj.h>
 
@@ -35,25 +36,19 @@ namespace Bibim
             ::GetCurrentDirectoryW(wideWorkingDirectoryLength, wideWorkingDirectoryBuffer);
             wideWorkingDirectoryBuffer[wideWorkingDirectoryLength - 1] = '\0';
 
-            const int workingDirectoryLength = ::WideCharToMultiByte(CP_UTF8, 0, wideWorkingDirectoryBuffer, wideWorkingDirectoryLength, nullptr, 0, nullptr, nullptr);
-            char* workingDirectoryBuffer = BBStackAlloc(char, workingDirectoryLength);
-
-            ::WideCharToMultiByte(CP_UTF8, 0, wideWorkingDirectoryBuffer, wideWorkingDirectoryLength, workingDirectoryBuffer, workingDirectoryLength, nullptr, nullptr);
-            workingDirectoryBuffer[workingDirectoryLength - 1] = '\0';
-
-            workingDirectory = workingDirectoryBuffer;
+            workingDirectory = UTF16ToUTF8(wideWorkingDirectoryBuffer);
             workingDirectory.Replace('\\', '/');
 
-            BBStackFree(workingDirectoryBuffer);
             BBStackFree(wideWorkingDirectoryBuffer);
         }
 
         {
-            char appDataDirectoryBuffer[MAX_PATH];
-            HRESULT result = ::SHGetFolderPathA(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, appDataDirectoryBuffer);
+            wchar_t appDataDirectoryBuffer[MAX_PATH];
+            HRESULT result = ::SHGetFolderPathW(nullptr, CSIDL_APPDATA, nullptr, SHGFP_TYPE_CURRENT,
+                                                appDataDirectoryBuffer);
             if (result == S_OK)
             {
-                appDataDirectoryBase = appDataDirectoryBuffer;
+                appDataDirectoryBase = UTF16ToUTF8(appDataDirectoryBuffer);
                 appDataDirectoryBase.Replace('\\', '/');
             }
         }
@@ -63,10 +58,11 @@ namespace Bibim
     {
         const String directory = PrivateInstance.appDataDirectoryBase + "/" + appName;
 
-        DWORD attributes = ::GetFileAttributesA(directory.CStr());
+        const std::wstring wideDirectory = UTF8ToUTF16(directory);
+        DWORD attributes = ::GetFileAttributesW(wideDirectory.c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES)
         {
-            if (::CreateDirectoryA(directory.CStr(), nullptr))
+            if (::CreateDirectoryW(wideDirectory.c_str(), nullptr))
                 return directory + "/" + filename;
             else
                 return PrivateInstance.workingDirectory + "/" + filename;
