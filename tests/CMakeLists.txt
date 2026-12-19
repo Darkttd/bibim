@@ -6,6 +6,7 @@ add_executable(BibimTests
     Animation/EvalTest.cpp
     Animation/SequenceTest.cpp
     Asset/FileAssetProviderTest.cpp
+    Asset/GameAssetStorageTest.cpp
     Audio/AudioSamples.cpp
     Audio/MiniaudioAudioTest.cpp
     Audio/MiniaudioTest.cpp
