@@ -74,13 +74,14 @@ namespace Bibim
     {
         if (timeline != value)
         {
-            if (timeline)
-                timeline->Remove(&updater);
-
+            Timeline* oldTimeline = timeline;
             timeline = value;
 
             if (timeline)
                 timeline->Add(&updater, this);
+            // Last, because the old timeline may hold the last reference to this sprite.
+            if (oldTimeline)
+                oldTimeline->Remove(&updater);
         }
     }
 
