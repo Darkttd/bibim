@@ -495,6 +495,8 @@ if(BIBIM_WEB)
     target_link_libraries(Bibim PRIVATE SDL3::SDL3)
     # SDL3::SDL3's link option does not reach executables through a PRIVATE link.
     target_link_options(Bibim INTERFACE --use-port=sdl3)
+    # UIRenderer.GLES2 draws from client-side arrays, which WebGL lacks.
+    target_link_options(Bibim INTERFACE -sFULL_ES2)
 elseif(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
     if(BIBIM_MACOS)
