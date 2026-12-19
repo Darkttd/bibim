@@ -528,6 +528,12 @@ target_include_directories(Bibim
 # Warnings for the engine's own code and its tests; the bundled libraries
 # keep their defaults. The sources carry MSVC's #pragma warning on purpose.
 set(BIBIM_WARNING_OPTIONS -Wall -Wextra -Wno-unknown-pragmas)
+option(BIBIM_WARNINGS_AS_ERRORS "Treat warnings in the engine and its tests as errors" OFF)
+if(BIBIM_WARNINGS_AS_ERRORS)
+    list(APPEND BIBIM_WARNING_OPTIONS -Werror)
+    # Bundled source built into Bibim; its warnings are not ours to fix.
+    set_source_files_properties(${BIBIM_EXTLIBS}/lua_tinker/lua_tinker.cpp PROPERTIES COMPILE_OPTIONS -Wno-error)
+endif()
 target_compile_options(Bibim PRIVATE ${BIBIM_WARNING_OPTIONS})
 
 # Config.h derives BIBIM_DEBUG from _DEBUG, as on Windows.
