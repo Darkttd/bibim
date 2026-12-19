@@ -4,6 +4,7 @@
 #include <Bibim/AssetProvider.h>
 #include <Bibim/AutoLocker.h>
 #include <Bibim/AssetLoadingTask.h>
+#include <Bibim/Clock.h>
 #include <Bibim/GameAsset.h>
 #include <Bibim/Stream.h>
 #include <algorithm>
@@ -139,8 +140,21 @@ namespace Bibim
     {
         loadingThread.RequestClose();
         loadingThread.Join();
+        loadingThread.DeleteTasks();
         assets.clear();
         loadingThread.Start();
+    }
+
+    void GameAssetStorage::RunLoadingTasks()
+    {
+#       if (defined(BIBIM_PLATFORM_UNIX))
+        // Loading tasks make GL calls, which need the main thread's context on GLES.
+        static const int64 TimePerCall = 5000;
+        const int64 end = Clock::GetCurrentMicroSeconds() + TimePerCall;
+        while (loadingThread.RunNextTask() && Clock::GetCurrentMicroSeconds() < end)
+        {
+        }
+#       endif
     }
 
     void GameAssetStorage::CollectGarbage()
@@ -291,20 +305,30 @@ namespace Bibim
 
     GameAssetStorage::LoadingThread::~LoadingThread()
     {
+        DeleteTasks();
+    }
+
+    void GameAssetStorage::LoadingThread::DeleteTasks()
+    {
         TaskQueue temporaryQueue;
         {
             BBAutoLock(taskQueueLock);
             taskQueue.swap(temporaryQueue);
         }
-        
+
         for (TaskQueue::const_iterator it = temporaryQueue.begin(); it != temporaryQueue.end(); ++it)
             delete (*it);
+
+        totalBytes = 0;
+        loadedBytes = 0;
     }
 
     void GameAssetStorage::LoadingThread::Start()
     {
         closed = false;
+#       if (!defined(BIBIM_PLATFORM_UNIX))
         Thread::Start();
+#       endif
     }
 
     void GameAssetStorage::LoadingThread::AddFirst(AssetLoadingTask* item)
@@ -361,32 +385,37 @@ namespace Bibim
         return result;
     }
 
+    bool GameAssetStorage::LoadingThread::RunNextTask()
+    {
+        if (taskQueue.empty())
+            return false;
+
+        AssetLoadingTask* task = nullptr;
+        {
+            BBAutoLock(taskQueueLock);
+            task = taskQueue.front();
+            taskQueue.pop_front();
+        }
+
+        currentTask = task;
+        task->Execute();
+
+        {
+            BBAutoLock(currentTaskLock);
+            currentTask = nullptr;
+        }
+
+        loadedBytes += task->GetTotalBytes();
+
+        delete task;
+        return true;
+    }
+
     void GameAssetStorage::LoadingThread::OnWork()
     {
         while (closed == false)
         {
-            if (taskQueue.empty() == false)
-            {
-                AssetLoadingTask* task = nullptr;
-                {
-                    BBAutoLock(taskQueueLock);
-                    task = taskQueue.front();
-                    taskQueue.pop_front();
-                }
-
-                currentTask = task;
-                task->Execute();
-
-                {
-                    BBAutoLock(currentTaskLock);
-                    currentTask = nullptr;
-                }
-
-                loadedBytes += task->GetTotalBytes();
-
-                delete task;
-            }
-
+            RunNextTask();
             Thread::Sleep();
         }
     }
