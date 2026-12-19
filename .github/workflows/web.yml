@@ -48,7 +48,8 @@ jobs:
       - name: Configure
         run: |
           source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          emcmake cmake -S . -B build-web -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          emcmake cmake -S . -B build-web -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DBIBIM_WARNINGS_AS_ERRORS=ON
 
       - name: Build
         run: cmake --build build-web
