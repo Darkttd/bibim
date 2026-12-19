@@ -21,7 +21,8 @@ namespace
         protected:
             virtual Vertex* LockVB(int /*size*/) { return nullptr; }
             virtual void UnlockVB() { }
-            virtual void DrawQuads(Texture2D* /*texture*/, Texture2D* /*mask*/, int /*vertexStart*/, int /*numberOfVertices*/, int /*numberOfQuads*/) { }
+            virtual void DrawQuads(Texture2D* /*texture*/, Texture2D* /*mask*/,
+                                   int /*vertexStart*/, int /*numberOfVertices*/, int /*numberOfQuads*/) { }
             virtual void OnCreateQuadsCache(int /*vbSize*/, int /*numberOfIndices*/) { }
             virtual void OnEffectBegan(PixelMode /*mode*/, ShaderEffect* /*effect*/) { }
             virtual void OnEffectEnded(PixelMode /*mode*/, ShaderEffect* /*effect*/) { }
