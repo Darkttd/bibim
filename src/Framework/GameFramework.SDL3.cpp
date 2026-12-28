@@ -16,10 +16,11 @@ namespace Bibim
         return value;
     }
 
-    static void RaiseMouseButtonEvent(Window* window, const SDL_MouseButtonEvent& event)
+    static void RaiseMouseButtonEvent(GameWindow* window, const SDL_MouseButtonEvent& event)
     {
-        const int x = static_cast<int>(event.x);
-        const int y = static_cast<int>(event.y);
+        const float density = window->GetPixelDensity();
+        const int x = static_cast<int>(event.x * density);
+        const int y = static_cast<int>(event.y * density);
         switch (event.button)
         {
             case SDL_BUTTON_LEFT:
@@ -188,8 +189,11 @@ namespace Bibim
                 GetWindow()->UpdateSize();
                 break;
             case SDL_EVENT_MOUSE_MOTION:
-                GetWindow()->RaiseMouseMoveEvent(static_cast<int>(event.motion.x),
-                                                 static_cast<int>(event.motion.y));
+                {
+                    const float density = GetWindow()->GetPixelDensity();
+                    GetWindow()->RaiseMouseMoveEvent(static_cast<int>(event.motion.x * density),
+                                                     static_cast<int>(event.motion.y * density));
+                }
                 break;
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP:

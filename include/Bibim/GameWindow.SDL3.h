@@ -36,8 +36,12 @@ namespace Bibim
             virtual Point2 GetPosition() const;
             virtual void   SetPosition(Point2 value);
 
+            // GetSize is in pixels, like mouse positions. SetSize takes window units,
+            // which are CSS pixels on the web and the same as pixels elsewhere.
             virtual Point2 GetSize() const;
             virtual void   SetSize(Point2 value);
+
+            float GetPixelDensity() const;
 
             virtual bool GetVisible() const;
             virtual void SetVisible(bool value);
