@@ -29,6 +29,8 @@ add_executable(BibimTests
     Foundation/Vector2Test.cpp
     Foundation/Vector3Test.cpp
     Foundation/Vector4Test.cpp
+    Gameplay/CommandTest.cpp
+    Gameplay/SpatialObject2DTest.cpp
     Graphics/ImageReadTest.cpp
     IO/BinaryReaderWriterTest.cpp
     IO/DumpStreamTest.cpp
