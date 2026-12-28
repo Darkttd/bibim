@@ -15,7 +15,11 @@ namespace Bibim
         SDL_Window* sdlWindow = static_cast<SDL_Window*>(window->GetHandle());
         const float density = SDL_GetWindowPixelDensity(sdlWindow);
         if (density > 0.0f)
-            SDL_WarpMouseInWindow(sdlWindow, static_cast<float>(value.X) / density, static_cast<float>(value.Y) / density);
+        {
+            SDL_WarpMouseInWindow(sdlWindow,
+                                  static_cast<float>(value.X) / density,
+                                  static_cast<float>(value.Y) / density);
+        }
     }
 
     void Mouse::SetVisible(bool value)
