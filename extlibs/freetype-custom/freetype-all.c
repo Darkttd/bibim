@@ -1,4 +1,23 @@
+/* autofit defines its script_hints_apply functions with another return type than
+   AF_Script_ApplyHintsFunc (the dummy one also with fewer parameters), and
+   WebAssembly traps on the mismatch. Put a function of the right type in between. */
+#define FT_MAKE_OPTION_SINGLE_OBJECT
+#include <ft2build.h>
+#include "../freetype-2.5.2/src/autofit/aftypes.h"
+typedef FT_Error (*AF_HintsApplyFunc)( AF_GlyphHints, FT_Outline*, AF_ScriptMetrics );
+#undef AF_DEFINE_WRITING_SYSTEM_CLASS
+#define AF_DEFINE_WRITING_SYSTEM_CLASS( name, system, m_size, m_init, m_scale, m_done, h_init, h_apply ) \
+  static void name ## _apply( AF_GlyphHints hints, FT_Outline* outline, AF_ScriptMetrics metrics ) \
+  { \
+    ( (AF_HintsApplyFunc)( h_apply ) )( hints, outline, metrics ); \
+  } \
+  FT_CALLBACK_TABLE_DEF const AF_WritingSystemClassRec name = \
+  { \
+    system, m_size, m_init, m_scale, m_done, h_init, name ## _apply \
+  };
+#define af_dummy_hints_apply( hints, outline ) af_dummy_hints_apply( hints, outline, AF_ScriptMetrics metrics )
 #include "../freetype-2.5.2/src/autofit/autofit.c"
+#undef af_dummy_hints_apply
 /* #include "../freetype-2.5.2/src/bdf/bdf.c" */
 /* #include "../freetype-2.5.2/src/cff/cff.c" */
 #include "../freetype-2.5.2/src/base/ftbase.c"
