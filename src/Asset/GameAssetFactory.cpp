@@ -38,7 +38,7 @@ namespace Bibim
             if (id < Entry::Items[index].ID)
                 upper = index;
             else if (id > Entry::Items[index].ID)
-                lower = index;
+                lower = index + 1;
             else
                 return &Entry::Items[index];
         }
