@@ -20,14 +20,35 @@ namespace Bibim
 {
     namespace
     {
+        // Position of a filled shape or an image.
         static inline float cm(float v)
         {
+#           if (defined(BIBIM_USE_OPENGLES2))
+            return static_cast<float>(static_cast<int>(v));
+#           else
+            // Direct3D 9 has pixel centers at integer coordinates.
             return static_cast<float>(static_cast<int>(v)) - 0.5f;
+#           endif
         }
 
         static inline Vector2 cm(Vector2 v)
         {
             return Vector2(cm(v.X), cm(v.Y));
+        }
+
+        // Position of an outline: lines must run through pixel centers, or they lose pixels.
+        static inline float LineCM(float v)
+        {
+#           if (defined(BIBIM_USE_OPENGLES2))
+            return static_cast<float>(static_cast<int>(v)) + 0.5f;
+#           else
+            return static_cast<float>(static_cast<int>(v)) - 0.5f;
+#           endif
+        }
+
+        static inline Vector2 LineCM(Vector2 v)
+        {
+            return Vector2(LineCM(v.X), LineCM(v.Y));
         }
     }
 
@@ -678,11 +699,11 @@ namespace Bibim
     {
         Vector2 p[] =
         {
-            Vector2(cm(bounds.GetLeft()),  cm(bounds.GetTop())),
-            Vector2(cm(bounds.GetRight()), cm(bounds.GetTop())),
-            Vector2(cm(bounds.GetRight()), cm(bounds.GetBottom())),
-            Vector2(cm(bounds.GetLeft()),  cm(bounds.GetBottom())),
-            Vector2(cm(bounds.GetLeft()),  cm(bounds.GetTop()))
+            Vector2(LineCM(bounds.GetLeft()),  LineCM(bounds.GetTop())),
+            Vector2(LineCM(bounds.GetRight()), LineCM(bounds.GetTop())),
+            Vector2(LineCM(bounds.GetRight()), LineCM(bounds.GetBottom())),
+            Vector2(LineCM(bounds.GetLeft()),  LineCM(bounds.GetBottom())),
+            Vector2(LineCM(bounds.GetLeft()),  LineCM(bounds.GetTop()))
         };
 
         color.A = static_cast<byte>(static_cast<float>(color.A) * GetCurrentOpacity());
@@ -707,7 +728,7 @@ namespace Bibim
 
     void UIDrawingContext::DrawEllipse(Vector2 center, float xRadius, float yRadius, Color color)
     {
-        center = cm(center);
+        center = LineCM(center);
 
         int count = 32;
         Vector2* p = BBStackAlloc(Vector2, count + 1);
@@ -738,8 +759,8 @@ namespace Bibim
 
     void UIDrawingContext::DrawRoundedRect(RectF bounds, float leftTopRadius, float rightTopRadius, float leftBottomRadius, float rightBottomRadius, Color color)
     {
-        bounds.X = cm(bounds.X);
-        bounds.Y = cm(bounds.Y);
+        bounds.X = LineCM(bounds.X);
+        bounds.Y = LineCM(bounds.Y);
 
         const float maxRadius = Math::Min(bounds.Width, bounds.Height) * 0.5f;
         leftTopRadius = Math::Clamp(leftTopRadius, 0.0f, maxRadius);
@@ -843,11 +864,11 @@ namespace Bibim
     {
         Vector2 p[] =
         {
-            Vector2(cm(bounds.GetLeft()),  cm(bounds.GetTop())),
-            Vector2(cm(bounds.GetRight()), cm(bounds.GetTop())),
-            Vector2(cm(bounds.GetRight()), cm(bounds.GetBottom())),
-            Vector2(cm(bounds.GetLeft()),  cm(bounds.GetBottom())),
-            Vector2(cm(bounds.GetLeft()),  cm(bounds.GetTop()))
+            Vector2(LineCM(bounds.GetLeft()),  LineCM(bounds.GetTop())),
+            Vector2(LineCM(bounds.GetRight()), LineCM(bounds.GetTop())),
+            Vector2(LineCM(bounds.GetRight()), LineCM(bounds.GetBottom())),
+            Vector2(LineCM(bounds.GetLeft()),  LineCM(bounds.GetBottom())),
+            Vector2(LineCM(bounds.GetLeft()),  LineCM(bounds.GetTop()))
         };
 
         color.A = static_cast<byte>(static_cast<float>(color.A) * GetCurrentOpacity());
