@@ -10,6 +10,8 @@
 #include <Bibim/GameAssetFactory.h>
 #include <Bibim/GameAssetStorage.h>
 #include <Bibim/GameModuleTree.h>
+#include <Bibim/MPQ.h>
+#include <Bibim/MPQAssetProvider.h>
 #include <doctest.h>
 #include "Common/TemporaryDirectory.h"
 
@@ -51,7 +53,12 @@ namespace
                 static const bool added = AddFactoryEntry();
                 (void)added;
 
-                FileStreamPtr stream = new FileStream(Get("Thing.ab"), FileStream::WriteOnly);
+                WriteAsset("Thing.ab");
+            }
+
+            void WriteAsset(const char* filename)
+            {
+                FileStreamPtr stream = new FileStream(Get(filename), FileStream::WriteOnly);
                 REQUIRE(stream->CanWrite());
                 BinaryWriter writer(stream);
                 writer.Write(TestAssetID);
@@ -91,6 +98,60 @@ TEST_CASE("GameAssetStorage drops queued preloads when it is reset")
 
     CHECK(storage.GetAssets().empty());
     CHECK(storage.Load("Thing") != nullptr);
+}
+
+TEST_CASE("GameAssetStorage loads an asset again after its preload failed")
+{
+    AssetDirectory directory;
+    GameModuleTree modules;
+    GameAssetStorage storage(&modules);
+    FileAssetProvider provider(&storage, directory.path);
+
+    REQUIRE(storage.Preload("Late"));
+    storage.RunLoadingTasks();
+    CHECK(storage.Load("Late") == nullptr);
+
+    directory.WriteAsset("Late.ab");
+    CHECK(storage.Load("Late") != nullptr);
+}
+
+TEST_CASE("GameAssetStorage loads an asset again after its preload from an MPQ failed")
+{
+    AssetDirectory directory;
+    GameModuleTree modules;
+    GameAssetStorage storage(&modules);
+    MPQPtr mpq = new MPQ(directory.Get("Missing.mpq"));
+    MPQAssetProvider mpqProvider(&storage, mpq);
+
+    REQUIRE(storage.Preload("Thing"));
+    storage.RunLoadingTasks();
+    CHECK(storage.Load("Thing") == nullptr);
+
+    FileAssetProvider fileProvider(&storage, directory.path);
+    CHECK(storage.Load("Thing") != nullptr);
+}
+
+TEST_CASE("GameAssetStorage keeps an asset stored before its preload fails")
+{
+    AssetDirectory directory;
+    GameModuleTree modules;
+    GameAssetStorage storage(&modules);
+    FileAssetProvider provider(&storage, directory.path);
+
+    REQUIRE(storage.Preload("Late"));
+    GameAssetPtr asset = new TestAsset(7);
+    storage.Store("Late", asset);
+    storage.RunLoadingTasks();
+    CHECK(storage.Load("Late") == asset);
+}
+
+TEST_CASE("GameAssetStorage forgets a preload that no provider accepts")
+{
+    GameModuleTree modules;
+    GameAssetStorage storage(&modules);
+
+    CHECK_FALSE(storage.Preload("Thing"));
+    CHECK(storage.GetAssets().empty());
 }
 
 #endif
