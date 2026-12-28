@@ -211,6 +211,8 @@ namespace Bibim
             dashboard->BeginFrame();
 
         BBPerfFunc();
+        if (storage)
+            storage->RunLoadingTasks();
         GameFramework::Update(dt, timestamp);
     }
 
