@@ -48,15 +48,16 @@ namespace Bibim
         AssetTable::iterator it = assets.find(name);
         if (it == assets.end())
         {
+            // The loading thread may finish the task before Preload returns.
+            assets.insert(AssetTable::value_type(name, nullptr));
+
             for (ProviderCollection::const_iterator it = providers.begin(); it != providers.end(); ++it)
             {
                 if ((*it)->Preload(name))
-                {
-                    assets.insert(AssetTable::value_type(name, nullptr));
                     return true;
-                }
             }
 
+            assets.erase(name);
             return false;
         }
         else
@@ -235,11 +236,16 @@ namespace Bibim
 
     void GameAssetStorage::SetAsset(const String& name, GameAsset* asset)
     {
-        AssetTable::iterator it = assets.find(name);
-        BBAssert(it != assets.end()); // Preload를 호출할 때 이미 할당해 놓았습니다.
-
         if (asset == nullptr)
             asset = BadAsset;
+
+        AssetTable::iterator it = assets.find(name);
+
+        // A failed preload must not replace an asset stored in the meantime.
+        if (asset == BadAsset && (it == assets.end() || (*it).second))
+            return;
+
+        BBAssert(it != assets.end()); // Preload를 호출할 때 이미 할당해 놓았습니다.
 
         (*it).second = asset; // interlocked exchange
     }

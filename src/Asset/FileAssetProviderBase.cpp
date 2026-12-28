@@ -28,6 +28,8 @@ namespace Bibim
             {
                 if (GameAsset* result = owner->LoadActually(GetStorage(), directory, GetName(), true, nullptr))
                     Register(result);
+                else
+                    Unregister();
             }
 
         private:
