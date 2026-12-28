@@ -55,10 +55,11 @@ target_include_directories(BibimTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${BIBI
 
 target_sources(BibimTests PRIVATE Framework/PreferencesTest.cpp)
 
-# The web has no debugger output or user locale to test, and StandardGame is not
-# tested there yet.
+# The web has no threads, debugger output or user locale to test, and StandardGame
+# is not tested there yet.
 if(NOT BIBIM_WEB)
     target_sources(BibimTests PRIVATE
+        Asset/GameAssetStorageThreadTest.cpp
         Diagnostics/SystemLoggerTest.cpp
         Foundation/EnvironmentTest.cpp
         Framework/StandardGameTest.cpp

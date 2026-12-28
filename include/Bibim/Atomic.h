@@ -17,7 +17,7 @@ namespace Bibim
         BBThisIsStaticClass(Atomic);
         public:
             static inline void Increment(long& variable);
-            static inline void Decrement(long& variable);
+            static inline long Decrement(long& variable); // returns the new value
     };
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -33,14 +33,14 @@ namespace Bibim
 #       endif
     }
 
-    void Atomic::Decrement(long& variable)
+    long Atomic::Decrement(long& variable)
     {
 #       if (defined(BIBIM_PLATFORM_WINDOWS))
-            ::InterlockedDecrement(&variable);
+            return ::InterlockedDecrement(&variable);
 #       elif (defined(BIBIM_COMPILER_GCC))
-            __sync_fetch_and_sub(&variable, 1);
+            return __sync_sub_and_fetch(&variable, 1);
 #       else
-            variable--;
+            return --variable;
 #       endif
     }
 }

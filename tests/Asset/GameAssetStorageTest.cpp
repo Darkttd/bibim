@@ -30,6 +30,7 @@ namespace
             }
 
             const int value;
+            GameAssetPtr used;
     };
 
     GameAsset* CreateTestAsset(GameAsset::StreamReader& reader, GameAsset* /*existingInstance*/)
@@ -159,6 +160,43 @@ TEST_CASE("GameAssetStorage keeps an asset stored before its preload fails")
     storage.Store("Late", asset);
     storage.RunLoadingTasks();
     CHECK(storage.Load("Late") == asset);
+}
+
+TEST_CASE("GameAssetStorage accepts a preloaded asset after its entry was collected")
+{
+    AssetDirectory directory;
+    GameModuleTree modules;
+    GameAssetStorage storage(&modules);
+    FileAssetProvider provider(&storage, directory.path);
+
+    REQUIRE(storage.Preload("Thing"));
+    storage.Store("Thing", new TestAsset(7));
+    storage.CollectGarbage();
+    REQUIRE(storage.GetAssets().empty());
+
+    storage.RunLoadingTasks();
+    TestAsset* asset = static_cast<TestAsset*>(storage.Load("Thing"));
+    REQUIRE(asset != nullptr);
+    CHECK(asset->value == 42);
+}
+
+TEST_CASE("GameAssetStorage collects an asset together with the assets it uses")
+{
+    GameModuleTree modules;
+    GameAssetStorage storage(&modules);
+
+    // The table is scanned by name, so one pass cannot collect all three.
+    TestAsset* a = new TestAsset(1);
+    storage.Store("A", a);
+    TestAsset* c = new TestAsset(3);
+    storage.Store("C", c);
+    c->used = a;
+    TestAsset* b = new TestAsset(2);
+    storage.Store("B", b);
+    b->used = c;
+
+    storage.CollectGarbage();
+    CHECK(storage.GetAssets().empty());
 }
 
 TEST_CASE("GameAssetStorage forgets a preload that no provider accepts")
