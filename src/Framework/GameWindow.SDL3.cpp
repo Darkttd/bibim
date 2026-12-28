@@ -270,6 +270,9 @@ namespace Bibim
         SDL_GetWindowPosition(window, &x, &y);
         position = Point2(x, y);
 
+        // On the web, a canvas sized by CSS overrides the requested size.
+        UpdateSize();
+
         OnCreated();
     }
 }
