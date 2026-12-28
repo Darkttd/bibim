@@ -95,6 +95,7 @@ target_sources(BibimTests PRIVATE
     Platform/OffscreenVideo.cpp
     Platform/PinLoadedLibraries.cpp
     Platform/SDL3Test.cpp
+    UI/UIDrawingContextTest.cpp
 )
 target_link_libraries(BibimTests PRIVATE SDL3::SDL3)
 
