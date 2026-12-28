@@ -115,6 +115,22 @@ TEST_CASE("GameAssetStorage loads an asset again after its preload failed")
     CHECK(storage.Load("Late") != nullptr);
 }
 
+TEST_CASE("GameAssetStorage preloads an asset again after its preload failed")
+{
+    AssetDirectory directory;
+    GameModuleTree modules;
+    GameAssetStorage storage(&modules);
+    FileAssetProvider provider(&storage, directory.path);
+
+    REQUIRE(storage.Preload("Late"));
+    storage.RunLoadingTasks();
+
+    directory.WriteAsset("Late.ab");
+    REQUIRE(storage.Preload("Late"));
+    storage.RunLoadingTasks();
+    CHECK(storage.Load("Late") != nullptr);
+}
+
 TEST_CASE("GameAssetStorage loads an asset again after its preload from an MPQ failed")
 {
     AssetDirectory directory;

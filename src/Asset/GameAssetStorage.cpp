@@ -46,10 +46,10 @@ namespace Bibim
     bool GameAssetStorage::Preload(const String& name)
     {
         AssetTable::iterator it = assets.find(name);
-        if (it == assets.end())
+        if (it == assets.end() || (*it).second == BadAsset)
         {
             // The loading thread may finish the task before Preload returns.
-            assets.insert(AssetTable::value_type(name, nullptr));
+            assets[name] = GameAssetPtr();
 
             for (ProviderCollection::const_iterator it = providers.begin(); it != providers.end(); ++it)
             {
