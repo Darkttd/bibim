@@ -25,8 +25,7 @@ namespace Bibim
 
     void SharedObject::DecreaseReferenceCount()
     {
-        Atomic::Decrement(referenceCount);
-        if (referenceCount == 0)
+        if (Atomic::Decrement(referenceCount) == 0)
             delete this;
     }
 }

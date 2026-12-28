@@ -58,12 +58,12 @@ namespace Bibim
 
             void CollectGarbage();
 
-            const String& FindName(GameAsset* value) const;
+            String FindName(GameAsset* value) const;
 
             inline GameModuleTree* GetModules() const;
             inline void SetModules(GameModuleTree* value);
 
-            inline const AssetTable& GetAssets() const;
+            AssetTable GetAssets() const;
             inline const ProviderCollection& GetProviders() const;
 
             inline void ResetBackgroundLoadingStatus();
@@ -120,6 +120,7 @@ namespace Bibim
         private:
             GameModuleTree* modules;
             AssetTable assets;
+            mutable Lock assetsLock; // not held while providers run or assets are deleted
             ProviderCollection providers;
 
             LoadingThread loadingThread;
@@ -141,11 +142,6 @@ namespace Bibim
     void GameAssetStorage::SetModules(GameModuleTree* value)
     {
         modules = value;
-    }
-
-    const GameAssetStorage::AssetTable& GameAssetStorage::GetAssets() const
-    {
-        return assets;
     }
 
     const GameAssetStorage::ProviderCollection& GameAssetStorage::GetProviders() const

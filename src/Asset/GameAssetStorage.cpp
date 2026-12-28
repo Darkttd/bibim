@@ -45,51 +45,59 @@ namespace Bibim
 
     bool GameAssetStorage::Preload(const String& name)
     {
-        AssetTable::iterator it = assets.find(name);
-        if (it == assets.end() || (*it).second == BadAsset)
         {
+            BBAutoLock(assetsLock);
+            AssetTable::iterator it = assets.find(name);
+            if (it != assets.end() && (*it).second != BadAsset)
+                return true;
+
             // The loading thread may finish the task before Preload returns.
             assets[name] = GameAssetPtr();
-
-            for (ProviderCollection::const_iterator it = providers.begin(); it != providers.end(); ++it)
-            {
-                if ((*it)->Preload(name))
-                    return true;
-            }
-
-            assets.erase(name);
-            return false;
         }
-        else
-            return true;
+
+        for (ProviderCollection::const_iterator it = providers.begin(); it != providers.end(); ++it)
+        {
+            if ((*it)->Preload(name))
+                return true;
+        }
+
+        BBAutoLock(assetsLock);
+        AssetTable::iterator it = assets.find(name);
+        if (it != assets.end() && (*it).second == nullptr)
+            assets.erase(it);
+
+        return false;
     }
 
     GameAsset* GameAssetStorage::Load(const String& name)
     {
-        AssetTable::iterator it = assets.find(name);
-        if (it != assets.end())
         {
-            GameAsset* result = (*it).second;
-            if (result == nullptr)
-                return nullptr;
-            else if (result == BadAsset)
+            BBAutoLock(assetsLock);
+            AssetTable::iterator it = assets.find(name);
+            if (it != assets.end())
             {
-                assets.erase(it);
-                return nullptr;
+                GameAsset* result = (*it).second;
+                if (result == BadAsset)
+                {
+                    assets.erase(it);
+                    return nullptr;
+                }
+                else
+                    return result;
             }
-            else
-                return (*it).second;
         }
-        else
-        {
-            if (GameAsset* asset = LoadNew(name))
-            {
-                assets.insert(AssetTable::value_type(name, asset));
-                return asset;
-            }
-            else
-                return nullptr;
-        }
+
+        GameAssetPtr asset = LoadNew(name);
+        if (asset == nullptr)
+            return nullptr;
+
+        BBAutoLock(assetsLock);
+        GameAssetPtr& entry = assets[name];
+        // The other thread may have loaded the same asset.
+        if (entry == nullptr || entry == BadAsset)
+            entry = asset;
+
+        return entry;
     }
 
     void GameAssetStorage::Store(const String& name, GameAsset* asset)
@@ -99,21 +107,20 @@ namespace Bibim
 
         // BBAssertDebug(FindName(asset) == String::Empty);
 
-        AssetTable::iterator it = assets.find(name);
-        if (it != assets.end())
-        {
-            // 주의
-            // 기존에 있던 애셋이 완전히 삭제될 경우 다른 쓰레드에서 로딩중인 애셋에서 메모리 접근 에러가 날 수 있습니다.
-            // 지금은 머리가 아파서 나중으로 미룹니다. (2013.03.18 11:57 PM)
-            (*it).second = asset;
-        }
-        else
-            assets.insert(AssetTable::value_type(name, asset));
+        // 주의
+        // 기존에 있던 애셋이 완전히 삭제될 경우 다른 쓰레드에서 로딩중인 애셋에서 메모리 접근 에러가 날 수 있습니다.
+        // 지금은 머리가 아파서 나중으로 미룹니다. (2013.03.18 11:57 PM)
+        GameAssetPtr replaced;
+        BBAutoLock(assetsLock);
+        GameAssetPtr& entry = assets[name];
+        replaced = entry;
+        entry = asset;
     }
 
     void GameAssetStorage::Restore()
     {
-        for (AssetTable::const_iterator it = assets.begin(); it != assets.end(); ++it)
+        const AssetTable current = GetAssets();
+        for (AssetTable::const_iterator it = current.begin(); it != current.end(); ++it)
         {
             if ((*it).second && (*it).second->GetStatus() == GameAsset::DirtyStatus)
             {
@@ -142,7 +149,11 @@ namespace Bibim
         loadingThread.RequestClose();
         loadingThread.Join();
         loadingThread.DeleteTasks();
-        assets.clear();
+        {
+            AssetTable removed;
+            BBAutoLock(assetsLock);
+            assets.swap(removed);
+        }
         loadingThread.Start();
     }
 
@@ -160,17 +171,29 @@ namespace Bibim
 
     void GameAssetStorage::CollectGarbage()
     {
-        for (AssetTable::iterator it = assets.begin(); it != assets.end();)
+        // Deleting an asset can leave the assets it used without other users.
+        std::vector<GameAssetPtr> garbage;
+        do
         {
-            if ((*it).second.GetReferenceCount() == 1)
-                assets.erase(it++);
-            else
-                ++it;
-        }
+            garbage.clear();
+
+            BBAutoLock(assetsLock);
+            for (AssetTable::iterator it = assets.begin(); it != assets.end();)
+            {
+                if ((*it).second.GetReferenceCount() == 1)
+                {
+                    garbage.push_back((*it).second);
+                    assets.erase(it++);
+                }
+                else
+                    ++it;
+            }
+        } while (garbage.empty() == false);
     }
 
-    const String& GameAssetStorage::FindName(GameAsset* value) const
+    String GameAssetStorage::FindName(GameAsset* value) const
     {
+        BBAutoLock(assetsLock);
         for (AssetTable::const_iterator it = assets.begin(); it != assets.end(); ++it)
         {
             if ((*it).second == value)
@@ -178,6 +201,12 @@ namespace Bibim
         }
 
         return String::Empty;
+    }
+
+    GameAssetStorage::AssetTable GameAssetStorage::GetAssets() const
+    {
+        BBAutoLock(assetsLock);
+        return assets;
     }
 
     void GameAssetStorage::OnStatusChanged(Status /*old*/)
@@ -239,15 +268,20 @@ namespace Bibim
         if (asset == nullptr)
             asset = BadAsset;
 
-        AssetTable::iterator it = assets.find(name);
+        GameAssetPtr replaced;
+        BBAutoLock(assetsLock);
 
         // A failed preload must not replace an asset stored in the meantime.
-        if (asset == BadAsset && (it == assets.end() || (*it).second))
-            return;
+        if (asset == BadAsset)
+        {
+            AssetTable::iterator it = assets.find(name);
+            if (it == assets.end() || (*it).second)
+                return;
+        }
 
-        BBAssert(it != assets.end()); // Preload를 호출할 때 이미 할당해 놓았습니다.
-
-        (*it).second = asset; // interlocked exchange
+        GameAssetPtr& entry = assets[name];
+        replaced = entry;
+        entry = asset;
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////
