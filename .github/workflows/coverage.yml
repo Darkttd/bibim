@@ -38,12 +38,13 @@ jobs:
           "$RUNNER_TEMP/gcovr/bin/pip" install --quiet gcovr==8.8
           echo "$RUNNER_TEMP/gcovr/bin" >> "$GITHUB_PATH"
 
+      # Tests with threads corrupt plain counters, and gcovr rejects the result.
       - name: Configure
         run: >
           cmake -S . -B build-linux -G Ninja
           -DCMAKE_BUILD_TYPE=Debug
-          -DCMAKE_C_FLAGS=--coverage
-          -DCMAKE_CXX_FLAGS=--coverage
+          "-DCMAKE_C_FLAGS=--coverage -fprofile-update=atomic"
+          "-DCMAKE_CXX_FLAGS=--coverage -fprofile-update=atomic"
           -DCMAKE_EXE_LINKER_FLAGS=--coverage
 
       - name: Build
