@@ -249,17 +249,22 @@ namespace Bibim
 
             GameWindow* window = GetWindow();
 
+            // On the web the browser sizes the canvas, also when fullscreen ends.
             if (GetFullscreen())
             {
                 windowSize = window->GetSize();
                 window->SetFullscreenStyle(true);
                 window->SetPosition(Point2::Zero);
+#               if (!defined(BIBIM_PLATFORM_WEB))
                 window->SetSize(GetGraphicsDevice()->GetScreenSize());
+#               endif
             }
             else
             {
                 window->SetFullscreenStyle(false);
+#               if (!defined(BIBIM_PLATFORM_WEB))
                 window->SetSize(windowSize);
+#               endif
                 window->MoveToScreenCenter();
             }
         }

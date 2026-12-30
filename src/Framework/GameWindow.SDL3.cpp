@@ -101,7 +101,10 @@ namespace Bibim
             return;
         }
 
-        if (size != value)
+        int width = 0;
+        int height = 0;
+        SDL_GetWindowSize(ToSDLWindow(handle), &width, &height);
+        if (value != Point2(width, height))
         {
             // The window manager may give the window another size, so the size
             // is read back rather than assumed.
@@ -182,6 +185,12 @@ namespace Bibim
             (*it)->OnWindowFileDropped(this, filename);
     }
 
+    float GameWindow::GetPixelDensity() const
+    {
+        const float density = handle ? SDL_GetWindowPixelDensity(ToSDLWindow(handle)) : 0.0f;
+        return density > 0.0f ? density : 1.0f;
+    }
+
     void GameWindow::UpdateSize()
     {
         if (handle == nullptr)
@@ -189,7 +198,7 @@ namespace Bibim
 
         int width = 0;
         int height = 0;
-        if (SDL_GetWindowSize(ToSDLWindow(handle), &width, &height) == false)
+        if (SDL_GetWindowSizeInPixels(ToSDLWindow(handle), &width, &height) == false)
             return;
 
         const Point2 value = Point2(width, height);
@@ -255,8 +264,13 @@ namespace Bibim
         if (size.X <= 0 || size.Y <= 0)
             size = DefaultSize;
 
-        SDL_Window* window = SDL_CreateWindow(title.CStr(), size.X, size.Y,
-                                              SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
+        SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE;
+#       if (defined(BIBIM_PLATFORM_WEB))
+        // Phones show the canvas in far fewer CSS pixels than the screen has.
+        flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#       endif
+
+        SDL_Window* window = SDL_CreateWindow(title.CStr(), size.X, size.Y, flags);
         if (window == nullptr)
         {
             Log::Error("GameWindow", SDL_GetError());
