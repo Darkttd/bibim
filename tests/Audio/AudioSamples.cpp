@@ -1,6 +1,6 @@
 #include "Audio/AudioSamples.h"
+#include <Bibim/FileStream.h>
 #include <doctest.h>
-#include <cstdio>
 
 const unsigned char SineOgg[] = {
     0x4f, 0x67, 0x67, 0x53, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xa7, 0x3c,
@@ -198,8 +198,7 @@ std::vector<unsigned char> MakeSilentWav(int frames)
 
 void WriteFile(const Bibim::String& path, const void* data, size_t size)
 {
-    std::FILE* file = std::fopen(path.CStr(), "wb");
-    REQUIRE(file != nullptr);
-    CHECK(std::fwrite(data, 1, size, file) == size);
-    std::fclose(file);
+    Bibim::FileStreamPtr stream = new Bibim::FileStream(path, Bibim::FileStream::WriteOnly);
+    REQUIRE(stream->CanWrite());
+    CHECK(stream->Write(data, static_cast<int>(size)) == static_cast<int>(size));
 }
