@@ -21,13 +21,6 @@ using namespace Bibim;
 
 namespace
 {
-    std::string ReadVariable(const char* name)
-    {
-        const char* value = std::getenv(name);
-        REQUIRE_MESSAGE(value != nullptr, name << " is not set");
-        return value;
-    }
-
 #if defined(BIBIM_PLATFORM_WINDOWS)
     std::string WithSlashes(std::string path)
     {
@@ -78,6 +71,13 @@ namespace
         ::RemoveDirectoryW(UTF8ToUTF16(path.c_str()).c_str());
     }
 #else
+    std::string ReadVariable(const char* name)
+    {
+        const char* value = std::getenv(name);
+        REQUIRE_MESSAGE(value != nullptr, name << " is not set");
+        return value;
+    }
+
     std::string GetExpectedLocale()
     {
         return ReadVariable("BIBIM_EXPECTED_LOCALE");
