@@ -211,6 +211,8 @@ namespace Bibim
             dashboard->BeginFrame();
 
         BBPerfFunc();
+        if (storage)
+            storage->RunLoadingTasks();
         GameFramework::Update(dt, timestamp);
     }
 
@@ -1849,7 +1851,7 @@ namespace Bibim
                 const int textCodeSize = reader.ReadInt();
 
 #               if (defined(BIBIM_32BIT))
-                    textCodeSize; // Unused
+                    static_cast<void>(textCodeSize);
                     const int codeSize = byteCodeSize;
                     byte* code = BBStackAlloc(byte, codeSize);
                     reader.Read(code, codeSize);

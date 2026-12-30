@@ -6,6 +6,8 @@ add_executable(BibimTests
     Animation/EvalTest.cpp
     Animation/SequenceTest.cpp
     Asset/FileAssetProviderTest.cpp
+    Asset/GameAssetFactoryTest.cpp
+    Asset/GameAssetStorageTest.cpp
     Audio/AudioSamples.cpp
     Audio/MiniaudioAudioTest.cpp
     Audio/MiniaudioTest.cpp
@@ -29,6 +31,8 @@ add_executable(BibimTests
     Foundation/Vector2Test.cpp
     Foundation/Vector3Test.cpp
     Foundation/Vector4Test.cpp
+    Gameplay/CommandTest.cpp
+    Gameplay/SpatialObject2DTest.cpp
     Graphics/ImageReadTest.cpp
     IO/BinaryReaderWriterTest.cpp
     IO/DumpStreamTest.cpp
@@ -42,19 +46,21 @@ add_executable(BibimTests
     Time/AlarmClockTest.cpp
     Time/TimelineTest.cpp
     Typography/FreeTypeTest.cpp
+    UI/UIRendererBaseTest.cpp
     UI/UITransform3DTest.cpp
 )
 target_link_libraries(BibimTests PRIVATE Bibim stormlib miniaudio freetype)
 target_compile_options(BibimTests PRIVATE ${BIBIM_WARNING_OPTIONS})
 target_include_directories(BibimTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${BIBIM_EXTLIBS}/doctest-2.5.3/doctest)
 
-# The web has no debugger output, user locale or app data directory to test,
-# and StandardGame is not tested there yet.
+target_sources(BibimTests PRIVATE Framework/PreferencesTest.cpp)
+
+# The web has no debugger output or user locale to test, and StandardGame is not
+# tested there yet.
 if(NOT BIBIM_WEB)
     target_sources(BibimTests PRIVATE
         Diagnostics/SystemLoggerTest.cpp
         Foundation/EnvironmentTest.cpp
-        Framework/PreferencesTest.cpp
         Framework/StandardGameTest.cpp
     )
 endif()
@@ -90,6 +96,7 @@ target_sources(BibimTests PRIVATE
     Platform/OffscreenVideo.cpp
     Platform/PinLoadedLibraries.cpp
     Platform/SDL3Test.cpp
+    UI/UIDrawingContextTest.cpp
 )
 target_link_libraries(BibimTests PRIVATE SDL3::SDL3)
 

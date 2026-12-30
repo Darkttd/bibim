@@ -52,6 +52,10 @@ namespace Bibim
 
             void Reset();
 
+            // Runs queued loading tasks for a few milliseconds where there is no
+            // loading thread (Unix). Call once a frame.
+            void RunLoadingTasks();
+
             void CollectGarbage();
 
             const String& FindName(GameAsset* value) const;
@@ -83,6 +87,9 @@ namespace Bibim
                     void AddLast(AssetLoadingTask* item);
 
                     void RequestClose();
+
+                    bool RunNextTask();
+                    void DeleteTasks();
 
                     void ResetBackgroundLoadingStatus();
                     LoadingStatus GetBackgroundLoadingStatus();

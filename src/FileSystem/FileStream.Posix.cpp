@@ -5,6 +5,11 @@
 #include <Bibim/Path.h>
 #include <sys/stat.h>
 
+#if (defined(BIBIM_PLATFORM_WEB))
+// AppData.Web.js
+extern "C" void BibimSaveAppData();
+#endif
+
 namespace Bibim
 {
     FileStream::FileStream(const String& path, AccessMode accessMode)
@@ -43,6 +48,10 @@ namespace Bibim
         {
             std::fclose(handle);
             handle = nullptr;
+#           if (defined(BIBIM_PLATFORM_WEB))
+            if (canWrite)
+                BibimSaveAppData();
+#           endif
         }
     }
 

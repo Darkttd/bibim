@@ -497,6 +497,8 @@ if(BIBIM_WEB)
     target_link_options(Bibim INTERFACE --use-port=sdl3)
     # UIRenderer.GLES2 draws from client-side arrays, which WebGL lacks.
     target_link_options(Bibim INTERFACE -sFULL_ES2)
+    target_link_options(Bibim INTERFACE -lidbfs.js
+        "--js-library=${CMAKE_CURRENT_SOURCE_DIR}/src/FileSystem/AppData.Web.js")
 elseif(BIBIM_UNIX)
     target_link_libraries(Bibim PRIVATE ${BIBIM_GLES2_LIBRARY} SDL3::SDL3)
     if(BIBIM_MACOS)
@@ -526,6 +528,12 @@ target_include_directories(Bibim
 # Warnings for the engine's own code and its tests; the bundled libraries
 # keep their defaults. The sources carry MSVC's #pragma warning on purpose.
 set(BIBIM_WARNING_OPTIONS -Wall -Wextra -Wno-unknown-pragmas)
+option(BIBIM_WARNINGS_AS_ERRORS "Treat warnings in the engine and its tests as errors" OFF)
+if(BIBIM_WARNINGS_AS_ERRORS)
+    list(APPEND BIBIM_WARNING_OPTIONS -Werror)
+    # Bundled source built into Bibim; its warnings are not ours to fix.
+    set_source_files_properties(${BIBIM_EXTLIBS}/lua_tinker/lua_tinker.cpp PROPERTIES COMPILE_OPTIONS -Wno-error)
+endif()
 target_compile_options(Bibim PRIVATE ${BIBIM_WARNING_OPTIONS})
 
 # Config.h derives BIBIM_DEBUG from _DEBUG, as on Windows.

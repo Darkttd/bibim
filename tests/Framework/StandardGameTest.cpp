@@ -62,9 +62,9 @@ namespace
             ~TemporaryWorkingDirectory()
             {
 #if defined(BIBIM_PLATFORM_WINDOWS)
-                _chdir(previous.CStr());
+                CHECK(_chdir(previous.CStr()) == 0);
 #else
-                chdir(previous.CStr());
+                CHECK(chdir(previous.CStr()) == 0);
 #endif
             }
 

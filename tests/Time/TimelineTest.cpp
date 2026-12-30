@@ -482,6 +482,22 @@ TEST_CASE("TimelineGameComponent leaves a timeline that holds its last reference
     CHECK(second.GetItems().empty());
 }
 
+TEST_CASE("UISprite leaves a timeline that holds its last reference")
+{
+    Timeline first;
+    Timeline second;
+    UISprite* sprite = new UISprite();
+    sprite->SetTimeline(&first);
+
+    sprite->SetTimeline(&second);
+    CHECK(first.GetItems().empty());
+    CHECK(second.GetItems().size() == 1);
+    CHECK(sprite->GetTimeline() == &second);
+
+    sprite->SetTimeline(nullptr);
+    CHECK(second.GetItems().empty());
+}
+
 TEST_CASE("A cloned TimelineGameComponent joins the original's timeline")
 {
     Timeline timeline;

@@ -92,7 +92,6 @@ namespace Bibim
             float elapsedTime;
             std::vector<CCParticle> particles;
             float emitCounter;
-            int particleIndex;
             int particleCount;
             bool isActive;
     };

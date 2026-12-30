@@ -22,10 +22,9 @@ namespace Bibim
                     pointee->IncreaseReferenceCount();
             }
 #           if (defined(BIBIM_CPLUSPLUS_0X))
-            inline SharedPointer(std::nullptr_t n)
+            inline SharedPointer(std::nullptr_t)
                 : pointee(0)
             {
-                n = n;
             }
 #           endif
             inline ~SharedPointer();

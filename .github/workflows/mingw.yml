@@ -36,6 +36,7 @@ jobs:
         run: >
           cmake -S . -B build-mingw -G Ninja
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DBIBIM_WARNINGS_AS_ERRORS=ON
           -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64-x86_64.cmake
 
       - name: Build

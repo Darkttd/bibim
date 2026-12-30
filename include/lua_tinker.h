@@ -452,7 +452,7 @@ namespace lua_tinker
 
     // push_functor
     template<typename RVal> 
-    void push_functor(lua_State *L, RVal (*func)())
+    void push_functor(lua_State *L, RVal (* /*func*/)())
     {
         lua_pushcclosure(L, functor<RVal>::invoke, 1);
     }
@@ -464,25 +464,25 @@ namespace lua_tinker
     }
 
     template<typename RVal, typename T1, typename T2> 
-    void push_functor(lua_State *L, RVal (*func)(T1,T2))
+    void push_functor(lua_State *L, RVal (* /*func*/)(T1,T2))
     { 
         lua_pushcclosure(L, functor<RVal,T1,T2>::invoke, 1);
     }
 
     template<typename RVal, typename T1, typename T2, typename T3> 
-    void push_functor(lua_State *L, RVal (*func)(T1,T2,T3))
+    void push_functor(lua_State *L, RVal (* /*func*/)(T1,T2,T3))
     { 
         lua_pushcclosure(L, functor<RVal,T1,T2,T3>::invoke, 1);
     }
 
     template<typename RVal, typename T1, typename T2, typename T3, typename T4> 
-    void push_functor(lua_State *L, RVal (*func)(T1,T2,T3,T4))
+    void push_functor(lua_State *L, RVal (* /*func*/)(T1,T2,T3,T4))
     { 
         lua_pushcclosure(L, functor<RVal,T1,T2,T3,T4>::invoke, 1);
     }
 
     template<typename RVal, typename T1, typename T2, typename T3, typename T4, typename T5> 
-    void push_functor(lua_State *L, RVal (*func)(T1,T2,T3,T4,T5))
+    void push_functor(lua_State *L, RVal (* /*func*/)(T1,T2,T3,T4,T5))
     { 
         lua_pushcclosure(L, functor<RVal,T1,T2,T3,T4,T5>::invoke, 1);
     }

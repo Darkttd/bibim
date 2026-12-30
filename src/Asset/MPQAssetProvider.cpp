@@ -30,6 +30,8 @@ namespace Bibim
             {
                 if (GameAsset* result = MPQAssetProvider::LoadActually(GetStorage(), mpq, GetName(), true, nullptr))
                     Register(result);
+                else
+                    Unregister();
             }
 
         private:

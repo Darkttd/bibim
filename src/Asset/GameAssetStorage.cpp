@@ -4,6 +4,7 @@
 #include <Bibim/AssetProvider.h>
 #include <Bibim/AutoLocker.h>
 #include <Bibim/AssetLoadingTask.h>
+#include <Bibim/Clock.h>
 #include <Bibim/GameAsset.h>
 #include <Bibim/Stream.h>
 #include <algorithm>
@@ -47,15 +48,16 @@ namespace Bibim
         AssetTable::iterator it = assets.find(name);
         if (it == assets.end())
         {
+            // The loading thread may finish the task before Preload returns.
+            assets.insert(AssetTable::value_type(name, nullptr));
+
             for (ProviderCollection::const_iterator it = providers.begin(); it != providers.end(); ++it)
             {
                 if ((*it)->Preload(name))
-                {
-                    assets.insert(AssetTable::value_type(name, nullptr));
                     return true;
-                }
             }
 
+            assets.erase(name);
             return false;
         }
         else
@@ -139,8 +141,21 @@ namespace Bibim
     {
         loadingThread.RequestClose();
         loadingThread.Join();
+        loadingThread.DeleteTasks();
         assets.clear();
         loadingThread.Start();
+    }
+
+    void GameAssetStorage::RunLoadingTasks()
+    {
+#       if (defined(BIBIM_PLATFORM_UNIX))
+        // Loading tasks make GL calls, which need the main thread's context on GLES.
+        static const int64 TimePerCall = 5000;
+        const int64 end = Clock::GetCurrentMicroSeconds() + TimePerCall;
+        while (loadingThread.RunNextTask() && Clock::GetCurrentMicroSeconds() < end)
+        {
+        }
+#       endif
     }
 
     void GameAssetStorage::CollectGarbage()
@@ -221,11 +236,16 @@ namespace Bibim
 
     void GameAssetStorage::SetAsset(const String& name, GameAsset* asset)
     {
-        AssetTable::iterator it = assets.find(name);
-        BBAssert(it != assets.end()); // Preload를 호출할 때 이미 할당해 놓았습니다.
-
         if (asset == nullptr)
             asset = BadAsset;
+
+        AssetTable::iterator it = assets.find(name);
+
+        // A failed preload must not replace an asset stored in the meantime.
+        if (asset == BadAsset && (it == assets.end() || (*it).second))
+            return;
+
+        BBAssert(it != assets.end()); // Preload를 호출할 때 이미 할당해 놓았습니다.
 
         (*it).second = asset; // interlocked exchange
     }
@@ -291,20 +311,30 @@ namespace Bibim
 
     GameAssetStorage::LoadingThread::~LoadingThread()
     {
+        DeleteTasks();
+    }
+
+    void GameAssetStorage::LoadingThread::DeleteTasks()
+    {
         TaskQueue temporaryQueue;
         {
             BBAutoLock(taskQueueLock);
             taskQueue.swap(temporaryQueue);
         }
-        
+
         for (TaskQueue::const_iterator it = temporaryQueue.begin(); it != temporaryQueue.end(); ++it)
             delete (*it);
+
+        totalBytes = 0;
+        loadedBytes = 0;
     }
 
     void GameAssetStorage::LoadingThread::Start()
     {
         closed = false;
+#       if (!defined(BIBIM_PLATFORM_UNIX))
         Thread::Start();
+#       endif
     }
 
     void GameAssetStorage::LoadingThread::AddFirst(AssetLoadingTask* item)
@@ -361,32 +391,37 @@ namespace Bibim
         return result;
     }
 
+    bool GameAssetStorage::LoadingThread::RunNextTask()
+    {
+        if (taskQueue.empty())
+            return false;
+
+        AssetLoadingTask* task = nullptr;
+        {
+            BBAutoLock(taskQueueLock);
+            task = taskQueue.front();
+            taskQueue.pop_front();
+        }
+
+        currentTask = task;
+        task->Execute();
+
+        {
+            BBAutoLock(currentTaskLock);
+            currentTask = nullptr;
+        }
+
+        loadedBytes += task->GetTotalBytes();
+
+        delete task;
+        return true;
+    }
+
     void GameAssetStorage::LoadingThread::OnWork()
     {
         while (closed == false)
         {
-            if (taskQueue.empty() == false)
-            {
-                AssetLoadingTask* task = nullptr;
-                {
-                    BBAutoLock(taskQueueLock);
-                    task = taskQueue.front();
-                    taskQueue.pop_front();
-                }
-
-                currentTask = task;
-                task->Execute();
-
-                {
-                    BBAutoLock(currentTaskLock);
-                    currentTask = nullptr;
-                }
-
-                loadedBytes += task->GetTotalBytes();
-
-                delete task;
-            }
-
+            RunNextTask();
             Thread::Sleep();
         }
     }
